@@ -19,8 +19,7 @@ export class Aplicacion {
   private _almacenamientoDePlanilla: Almacenamiento;
   private _planillaDeAsistencia: PlanillaDeAsistencia | undefined;
   private _bitacora: Bitacora;
-  private _errorDeCarga: Error | undefined;
-  private _creacionDeshecha: CrearGrupo | undefined;
+  private _porQueNoHayGrupo: Error | CrearGrupo | undefined;
 
   constructor(almacenamiento: Almacenamiento, desempate: Desempate, almacenamientoDePlanilla: Almacenamiento) {
     this._almacenamiento = almacenamiento;
@@ -28,8 +27,7 @@ export class Aplicacion {
     this._almacenamientoDePlanilla = almacenamientoDePlanilla;
     this._planillaDeAsistencia = PlanillaDeAsistencia.guardadaEn(almacenamientoDePlanilla);
     this._bitacora = new Bitacora(desempate);
-    this._errorDeCarga = undefined;
-    this._creacionDeshecha = undefined;
+    this._porQueNoHayGrupo = undefined;
     this._cargarLaBitacoraGuardada();
     if (!this.tieneGrupo()) this.descartarPlanillaDeAsistencia();
   }
@@ -43,7 +41,7 @@ export class Aplicacion {
   }
 
   errorDeCarga(): Error | undefined {
-    return this._errorDeCarga;
+    return this._porQueNoHayGrupo instanceof Error ? this._porQueNoHayGrupo : undefined;
   }
 
   tienePlanillaDeAsistencia(): boolean {
@@ -127,11 +125,11 @@ export class Aplicacion {
   }
 
   recordarCreacionDeshecha(creacion: CrearGrupo): void {
-    this._creacionDeshecha = creacion;
+    this._porQueNoHayGrupo = creacion;
   }
 
   creacionDeshecha(): CrearGrupo | undefined {
-    return this._creacionDeshecha;
+    return this._porQueNoHayGrupo instanceof CrearGrupo ? this._porQueNoHayGrupo : undefined;
   }
 
   puedeDeshacer(): boolean {
@@ -148,13 +146,14 @@ export class Aplicacion {
 
   importar(texto: string): void {
     this._bitacora = this._bitacoraDesde(texto);
+    this._porQueNoHayGrupo = undefined;
     this._guardar();
     this.descartarPlanillaDeAsistencia();
   }
 
   private _ejecutar(comando: Comando): void {
     this._bitacora.ejecutar(comando);
-    this._creacionDeshecha = undefined;
+    this._porQueNoHayGrupo = undefined;
     this._guardar();
   }
 
@@ -182,7 +181,7 @@ export class Aplicacion {
     try {
       this._bitacora = this._bitacoraDesde(texto);
     } catch (error) {
-      this._errorDeCarga = error instanceof Error ? error : new Error(String(error));
+      this._porQueNoHayGrupo = error instanceof Error ? error : new Error(String(error));
     }
   }
 

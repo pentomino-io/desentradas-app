@@ -10,11 +10,20 @@ import { dia, reglas } from "../models/factories.ts";
 const explicacionDeLaDesentrada =
   "Se adelanta como garantía antes de asistir; quien falta la pierde y se reparte entre quienes fueron.";
 
+const avisoDeLaCargaFallida =
+  "Los datos guardados no se pudieron leer. Si tenés una copia de seguridad, importala; si no, creá el grupo de nuevo.";
+
 const nuevosAlmacenamientos = () => ({
   bitacora: new AlmacenamientoEnMemoria(),
   planilla: new AlmacenamientoEnMemoria(),
   pantalla: new AlmacenamientoEnMemoria(),
 });
+
+const almacenamientosQueNoSePuedenLeer = () => {
+  const almacenamientos = nuevosAlmacenamientos();
+  almacenamientos.bitacora.guardar("esto no es JSON");
+  return almacenamientos;
+};
 
 const almacenamientosConGrupoSinParticipantes = () => {
   const almacenamientos = nuevosAlmacenamientos();
@@ -268,8 +277,7 @@ describe("VistaPrincipal", () => {
       {
         caso: "no se pueden leer",
         guardado: "esto no es JSON",
-        aviso:
-          "Los datos guardados no se pudieron leer. Si tenés una copia de seguridad, importala; si no, creá el grupo de nuevo.",
+        aviso: avisoDeLaCargaFallida,
       },
     ])("si los datos guardados $caso, el formulario inicial dice qué hacer", ({ guardado, aviso }) => {
       const almacenamientos = nuevosAlmacenamientos();
@@ -283,9 +291,7 @@ describe("VistaPrincipal", () => {
 
     it("en vez de crear el grupo se puede importar una copia de seguridad, sin confirmar porque no hay nada que reemplazar", async () => {
       const exportado = nuevaAplicacion(almacenamientosConAnaInactiva()).exportar();
-      const almacenamientos = nuevosAlmacenamientos();
-      almacenamientos.bitacora.guardar("esto no es JSON");
-      const { aplicacion } = montar(almacenamientos);
+      const { aplicacion } = montar(almacenamientosQueNoSePuedenLeer());
 
       elegirArchivo("Importar", exportado);
       await vi.waitFor(() => expect(aplicacion.tieneGrupo()).toBe(true));
@@ -310,6 +316,19 @@ describe("VistaPrincipal", () => {
       expect(pantallaActual()).toBe("Crear el grupo");
       expect(campo("Nombre del grupo").value).toBe("Fútbol de los jueves");
       expect(campo("¿De cuánto es la desentrada?").value).toBe("1500");
+    });
+
+    it("deshacer la creación del grupo después de una carga fallida vuelve al formulario inicial sin el aviso de la carga", async () => {
+      montar(almacenamientosQueNoSePuedenLeer());
+      completar("Nombre del grupo", "Fútbol de los jueves");
+      completar("¿De cuánto es la desentrada?", "1500");
+      hacerClic("Crear");
+      await navegarA("Historial");
+
+      hacerClic("Deshacer");
+
+      expect(pantallaActual()).toBe("Crear el grupo");
+      expect(hayElementoConTexto("[role=alert]", avisoDeLaCargaFallida)).toBe(false);
     });
   });
 

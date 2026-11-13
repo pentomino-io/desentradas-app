@@ -9,6 +9,12 @@ import { reglasAJson } from "../../src/app/json/ReglasJson.ts";
 import { dia, reglas } from "../models/factories.ts";
 import { type Almacenamientos, aplicacionConGrupo, ingresarCobrandoLaGarantia, nuevaAplicacion } from "./factories.ts";
 
+const aplicacionSinPoderLeerLoGuardado = () => {
+  const almacenamiento = new AlmacenamientoEnMemoria();
+  almacenamiento.guardar("esto no es JSON");
+  return nuevaAplicacion({ bitacora: almacenamiento });
+};
+
 const aplicacionConAnaYBeto = (almacenamientos: Almacenamientos = {}) => {
   const aplicacion = aplicacionConGrupo(almacenamientos);
   ingresarCobrandoLaGarantia(aplicacion, "ana", dia(1));
@@ -204,6 +210,15 @@ describe("Aplicacion", () => {
 
       expect(aplicacion.creacionDeshecha()?.nombreDelGrupo()).toBe("Fútbol de los jueves");
       expect(aplicacion.creacionDeshecha()?.reglas()).toBe(reglasIniciales);
+    });
+
+    it("deshacer la creación del grupo olvida que lo guardado no se pudo leer", () => {
+      const aplicacion = aplicacionSinPoderLeerLoGuardado();
+      aplicacion.crearGrupo("Fútbol de los jueves", reglas());
+
+      aplicacion.deshacer();
+
+      expect(aplicacion.errorDeCarga()).toBeUndefined();
     });
 
     it("una aplicación nueva no tiene una creación deshecha", () => {
@@ -493,6 +508,23 @@ describe("Aplicacion", () => {
       aplicacion.importar(exportado);
 
       expect(almacenamiento.leer()).toBe(exportado);
+    });
+
+    it("importar una copia de seguridad olvida que lo guardado no se pudo leer", () => {
+      const aplicacion = aplicacionSinPoderLeerLoGuardado();
+
+      aplicacion.importar(JSON.stringify({ version: 3, comandos: [] }));
+
+      expect(aplicacion.errorDeCarga()).toBeUndefined();
+    });
+
+    it("importar una copia de seguridad olvida la creación deshecha", () => {
+      const aplicacion = aplicacionConGrupo();
+      aplicacion.deshacer();
+
+      aplicacion.importar(JSON.stringify({ version: 3, comandos: [] }));
+
+      expect(aplicacion.creacionDeshecha()).toBeUndefined();
     });
 
     it("no se puede importar un texto que no es JSON", () => {
