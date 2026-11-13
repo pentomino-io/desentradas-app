@@ -511,18 +511,20 @@ describe("Aplicacion", () => {
     });
 
     it("importar una copia de seguridad olvida que lo guardado no se pudo leer", () => {
+      const exportado = nuevaAplicacion().exportar();
       const aplicacion = aplicacionSinPoderLeerLoGuardado();
 
-      aplicacion.importar(JSON.stringify({ version: 3, comandos: [] }));
+      aplicacion.importar(exportado);
 
       expect(aplicacion.errorDeCarga()).toBeUndefined();
     });
 
     it("importar una copia de seguridad olvida la creación deshecha", () => {
+      const exportado = nuevaAplicacion().exportar();
       const aplicacion = aplicacionConGrupo();
       aplicacion.deshacer();
 
-      aplicacion.importar(JSON.stringify({ version: 3, comandos: [] }));
+      aplicacion.importar(exportado);
 
       expect(aplicacion.creacionDeshecha()).toBeUndefined();
     });
