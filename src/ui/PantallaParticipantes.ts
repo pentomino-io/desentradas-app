@@ -7,7 +7,7 @@ import type { Entorno } from "./Entorno.ts";
 import { porNombre } from "./Orden.ts";
 import { estadoDe } from "./TextoDeEstado.ts";
 
-const consecuenciaDelCobro = "Puede empezar a asistir.";
+const aclaracionDelCobro = "Después, podrá empezar a asistir.";
 
 const ultimoCambioDe = (participante: Participante) => participante.fechaDelUltimoCambio().getTime();
 
@@ -95,24 +95,16 @@ export class PantallaParticipantes {
   }
 
   private _abrirIngreso(): void {
-    new DialogoDeRegistro(this._entorno, "Registrar participante", consecuenciaDelCobro).abrir();
+    new DialogoDeRegistro(this._entorno, "Registrar participante").abrir();
   }
 
   private _abrirCobro(participante: Participante): void {
-    new DialogoDeCobroDeGarantia(
-      this._entorno,
-      participante,
-      tituloDelCobroDeLaGarantiaA(participante.nombre()),
-      consecuenciaDelCobro,
-    ).abrir();
+    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(participante.nombre()))
+      .conAclaracion(aclaracionDelCobro)
+      .abrir();
   }
 
   private _abrirReingreso(participante: Participante): void {
-    new DialogoDeCobroDeGarantia(
-      this._entorno,
-      participante,
-      `Reingresar a ${participante.nombre()}`,
-      "Vuelve a la lista de asistencia.",
-    ).abrir();
+    new DialogoDeCobroDeGarantia(this._entorno, participante, `Reingresar a ${participante.nombre()}`).abrir();
   }
 }

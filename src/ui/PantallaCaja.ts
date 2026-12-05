@@ -97,12 +97,9 @@ export class PantallaCaja {
 
   private _abrirCobro(nombre: string): void {
     const participante = this._entorno.grupo().participante(nombre)!;
-    new DialogoDeCobroDeGarantia(
-      this._entorno,
-      participante,
-      tituloDelCobroDeLaGarantiaA(nombre),
-      "Puede volver a asistir.",
-    ).abrir();
+    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(nombre))
+      .conAclaracion("Puede volver a asistir.")
+      .abrir();
   }
 
   private _abrirPago(saldo: Saldo): void {

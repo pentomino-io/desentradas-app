@@ -10,7 +10,8 @@ import type { Entorno } from "./Entorno.ts";
 import { alfabetico, porNombre } from "./Orden.ts";
 import { estadoDe } from "./TextoDeEstado.ts";
 
-const consecuenciaDelCobro = "Queda presente en este encuentro.";
+const avisoDeQueYaEstaEnLaLista = (participante: Participante): string =>
+  `${participante.nombre()} ya está en la lista de asistencia. Si te referís a otra persona, usá un nombre distinto.`;
 
 export class PantallaEncuentro {
   private _entorno: Entorno;
@@ -127,12 +128,8 @@ export class PantallaEncuentro {
 
   private _abrirCobro(participante: Participante): void {
     const nombre = participante.nombre();
-    new DialogoDeCobroDeGarantia(
-      this._entorno,
-      participante,
-      tituloDelCobroDeLaGarantiaA(nombre),
-      consecuenciaDelCobro,
-      () => this._cobrarGarantia(nombre),
+    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(nombre), () =>
+      this._cobrarGarantia(nombre),
     ).abrir();
   }
 
@@ -145,17 +142,9 @@ export class PantallaEncuentro {
   }
 
   private _abrirIngreso(): void {
-    new DialogoDeRegistro(this._entorno, "Registrar nuevo participante", consecuenciaDelCobro, (nombre) =>
-      this._cobrarGarantia(nombre),
-    )
-      .conPedidoPorNombreUsado((participante) => this._pedidoDeIrALaListaPor(participante))
+    new DialogoDeRegistro(this._entorno, "Registrar nuevo participante", (nombre) => this._cobrarGarantia(nombre))
+      .conPedidoPorNombreUsado(avisoDeQueYaEstaEnLaLista)
       .abrir();
-  }
-
-  private _pedidoDeIrALaListaPor(participante: Participante): string {
-    const participando = this._entorno.grupo().situacionDe(participante) === "participando";
-    const accion = participando ? "marcala" : "completá su garantía";
-    return `${participante.nombre()} ya está en la lista de asistencia: ${accion} ahí. Si es otra persona, escribí otro nombre.`;
   }
 
   private _registrar(): void {

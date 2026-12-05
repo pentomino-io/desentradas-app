@@ -50,19 +50,21 @@ export const registroDelCobroA = (grupo: Grupo, participante: Participante): str
 };
 
 export class DialogoDeCobroDeGarantia extends Dialogo {
+  private _aviso: HTMLParagraphElement;
+
   constructor(
     entorno: Entorno,
     participante: Participante,
     titulo: string,
-    consecuencia: string,
     cobrar = () => entorno.aplicacion().cobrarGarantia(participante.nombre(), entorno.ahora()),
   ) {
-    super(
-      entorno,
-      titulo,
-      [crear("p", {}, `${avisoDeCobro(entorno.grupo(), participante)} ${consecuencia}`)],
-      registroDelCobroA(entorno.grupo(), participante),
-      cobrar,
-    );
+    const aviso = crear("p", {}, avisoDeCobro(entorno.grupo(), participante));
+    super(entorno, titulo, [aviso], registroDelCobroA(entorno.grupo(), participante), cobrar);
+    this._aviso = aviso;
+  }
+
+  conAclaracion(aclaracion: string): this {
+    this._aviso.append(` ${aclaracion}`);
+    return this;
   }
 }
