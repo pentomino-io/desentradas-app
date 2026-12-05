@@ -3,7 +3,7 @@ import type { Movimiento } from "../models/Movimiento.ts";
 import type { Saldo } from "../models/Saldo.ts";
 import { DialogoDePagoDeSaldoAFavor } from "./DialogoDePagoDeSaldoAFavor.ts";
 import { DialogoDeCobroDeGarantia, tituloDelCobroDeLaGarantiaA } from "./DialogoDeCobroDeGarantia.ts";
-import { boton, crear, desplegable, fila, type Hijo, tabla, tablaOAviso } from "./dom.ts";
+import { boton, crear, desplegable, fila, type Hijo, tablaConFilaDePie, tablaOAviso } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { porNombre } from "./Orden.ts";
 import { situacionDe } from "./TextoDeEstado.ts";
@@ -77,10 +77,17 @@ export class PantallaCaja {
 
   private _tablaDeMovimientos(): HTMLElement | undefined {
     const movimientos = this._entorno.grupo().caja().movimientos().toReversed();
-    return tabla(
+    const total = crear(
+      "tr",
+      {},
+      crear("th", { colspan: 2, scope: "row" }, "Total"),
+      crear("td", {}, monto(this._entorno.grupo().caja().totalEnCaja())),
+    );
+    return tablaConFilaDePie(
       undefined,
       ["Fecha", "Nombre", "Monto"],
       movimientos.map((movimiento) => this._filaDeMovimiento(movimiento)),
+      total,
     );
   }
 

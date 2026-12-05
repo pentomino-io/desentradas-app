@@ -160,6 +160,8 @@ const navegarA = async (pestania: string) => {
 
 const textosDeLasCeldas = (fila: Element) => [...fila.querySelectorAll("td")].map(textoDe);
 
+const textosDeLasCeldasYEncabezados = (fila: Element) => [...fila.querySelectorAll("th, td")].map(textoDe);
+
 const fila = (nombre: string) => {
   const fila = [...document.querySelectorAll("tbody tr")].find((fila) => textosDeLasCeldas(fila).includes(nombre));
   if (fila === undefined) throw new Error(`No se encontró la fila de "${nombre}"`);
@@ -600,6 +602,19 @@ describe("VistaPrincipal", () => {
       expect(filasDe(movimientos)).toEqual([
         [fechaYHora(ahora()), "beto", "−$ 334"],
         ...["dani", "carla", "beto", "ana"].map((nombre) => [fechaYHora(dia(1)), nombre, "+$ 1.000"]),
+      ]);
+    });
+
+    it("los movimientos terminan con su total, lo cobrado menos lo pagado", async () => {
+      const almacenamientos = almacenamientosConAnaInactiva(); // se cobraron 4 garantías de 1000 y beto recibe 334
+      nuevaAplicacion(almacenamientos).pagar("beto", dia(3));
+      montar(almacenamientos);
+
+      await navegarA("Caja");
+
+      const movimientos = elementoConTexto("summary", "Movimientos").parentElement!;
+      expect([...movimientos.querySelectorAll("tfoot tr")].map(textosDeLasCeldasYEncabezados)).toEqual([
+        ["Total", "$ 3.666"],
       ]);
     });
 

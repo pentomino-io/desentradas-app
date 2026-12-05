@@ -46,11 +46,11 @@ export const formulario = (alEnviar: (formulario: HTMLFormElement) => void, ...h
 };
 
 // Va envuelta para que, si es más ancha que la pantalla, se desplace sola.
-export const tabla = (
+export const tablaConFilaDePie = (
   titulo: string | undefined,
   encabezados: readonly string[],
   filas: HTMLTableRowElement[],
-  ...pie: Hijo[]
+  filaDePie: HTMLTableRowElement | false,
 ): HTMLElement | undefined =>
   filas.length === 0
     ? undefined
@@ -63,14 +63,22 @@ export const tabla = (
           titulo !== undefined && crear("caption", {}, titulo),
           crear("thead", {}, crear("tr", {}, ...encabezados.map((texto) => crear("th", {}, texto)))),
           crear("tbody", {}, ...filas),
-          pie.length > 0 &&
-            crear(
-              "tfoot",
-              {},
-              crear("tr", {}, crear("td", { colspan: encabezados.length }, crear("span", {}, ...pie))),
-            ),
+          filaDePie && crear("tfoot", {}, filaDePie),
         ),
       );
+
+export const tabla = (
+  titulo: string | undefined,
+  encabezados: readonly string[],
+  filas: HTMLTableRowElement[],
+  ...pie: Hijo[]
+): HTMLElement | undefined =>
+  tablaConFilaDePie(
+    titulo,
+    encabezados,
+    filas,
+    pie.length > 0 && crear("tr", {}, crear("td", { colspan: encabezados.length }, crear("span", {}, ...pie))),
+  );
 
 export const tablaOAviso = (
   titulo: string | undefined,
