@@ -971,16 +971,14 @@ describe("VistaPrincipal", () => {
       );
     });
 
-    it("cambiar las reglas sin que nadie tenga que completar la garantía ni quede con saldo a favor avisa que no cambia la plata de nadie", async () => {
+    it("cambiar las reglas sin que nadie tenga que completar la garantía ni quede con saldo a favor solo describe el cambio de las reglas", async () => {
       montar(almacenamientosConGarantiasIncompletas());
       await navegarA("Reglas");
       completar("¿Hasta cuántas faltas seguidas sigue apareciendo alguien en la lista de asistencia?", "3");
 
       hacerClic("Guardar reglas");
 
-      expect(textoDe(dialogoAbierto())).toContain(
-        "La tolerancia de faltas pasa de 2 a 3. No cambia la plata de nadie.",
-      );
+      expect(textoDe(dialogoAbierto().querySelector("p")!)).toBe("La tolerancia de faltas pasa de 2 a 3.");
     });
 
     it("cambiar las reglas por otras iguales avisa que quedan iguales", async () => {

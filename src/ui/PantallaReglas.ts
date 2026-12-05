@@ -37,8 +37,6 @@ const efecto = (nombres: readonly string[], cambio: CambioDeGarantia): string =>
 };
 
 const efectosEnLaPlata = (efectos: readonly CambioDeGarantia[]): string[] => {
-  if (efectos.length === 0) return ["No cambia la plata de nadie."];
-
   const grupos = new Map<string, CambioDeGarantia[]>();
   const ordenados = efectos.toSorted(
     (uno, otro) =>
