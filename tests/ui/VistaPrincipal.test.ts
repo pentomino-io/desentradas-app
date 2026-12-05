@@ -411,78 +411,28 @@ describe("VistaPrincipal", () => {
       expect(filasDeQuienesParticipan()).toEqual([["ana", "participando", ""]]);
     });
 
-    it("registrar el nombre de quien ya no participa pregunta si es la misma persona, y si lo es le cobra la garantía", async () => {
-      const { aplicacion } = montar(almacenamientosConAnaFueraDeLaTolerancia());
+    it.each([
+      { caso: "alguien que participa", almacenamientos: almacenamientosConAnaInactiva, nombre: "beto" },
+      {
+        caso: "alguien con la garantía incompleta",
+        almacenamientos: almacenamientosConGarantiasIncompletas,
+        nombre: "beto",
+      },
+      { caso: "un inactivo", almacenamientos: almacenamientosConAnaInactiva, nombre: "ana" },
+      { caso: "quien ya no participa", almacenamientos: almacenamientosConAnaFueraDeLaTolerancia, nombre: "ana" },
+    ])("registrar el nombre de $caso pide otro nombre, sin cobrarle nada", async ({ almacenamientos, nombre }) => {
+      const { aplicacion } = montar(almacenamientos());
+      const registrados = nombresDeParticipantes(aplicacion);
+      const movimientos = aplicacion.grupo().caja().movimientos().length;
       await navegarA("Participantes");
       hacerClic("Registrar participante");
-      completar("Nombre", "ana", dialogoAbierto());
-
-      hacerClic("Guardar", dialogoAbierto());
-      expect(textoDe(dialogoAbierto())).toContain(
-        "Ya hay alguien con el nombre ana. ¿Es la misma persona? En ese caso, hay que cobrarle $ 1.000 de garantía.",
-      );
-      hacerClic("Marcar como cobrado ($ 1.000)", dialogoAbierto());
-
-      expect(hayDialogoAbierto()).toBe(false);
-      expect(nombresDeParticipantes(aplicacion)).toEqual(["ana", "beto", "carla", "dani"]);
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("participando");
-    });
-
-    it("registrar el nombre de un inactivo con saldo a favor avisa qué parte de la garantía cubre", async () => {
-      montar(almacenamientosConAnaInactivaConSaldoAFavor());
-      await navegarA("Participantes");
-      hacerClic("Registrar participante");
-      completar("Nombre", "ana", dialogoAbierto());
+      completar("Nombre", nombre, dialogoAbierto());
 
       hacerClic("Guardar", dialogoAbierto());
 
-      expect(textoDe(dialogoAbierto())).toContain(
-        "En ese caso, hay que cobrarle $ 500 en efectivo; los otros $ 500 de la garantía de $ 1.000 salen de su saldo a favor.",
-      );
-    });
-
-    it("registrar el nombre de un inactivo con saldo a favor que cubre toda la garantía avisa que no hay que cobrarle nada", async () => {
-      const almacenamientos = almacenamientosConAnaInactivaConSaldoAFavor();
-      nuevaAplicacion(almacenamientos).cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 400 }));
-      montar(almacenamientos);
-      await navegarA("Participantes");
-      hacerClic("Registrar participante");
-      completar("Nombre", "ana", dialogoAbierto());
-
-      hacerClic("Guardar", dialogoAbierto());
-
-      expect(textoDe(dialogoAbierto())).toContain(
-        "En ese caso, la garantía de $ 400 la cubre su saldo a favor: no hay que cobrarle nada.",
-      );
-    });
-
-    it("registrar el nombre de quien ya no participa, si es otra persona, pide otro nombre para registrarla", async () => {
-      const { aplicacion } = montar(almacenamientosConAnaFueraDeLaTolerancia());
-      await navegarA("Participantes");
-      hacerClic("Registrar participante");
-      completar("Nombre", "ana", dialogoAbierto());
-      hacerClic("Guardar", dialogoAbierto());
-
-      hacerClic("No, es otra persona", dialogoAbierto());
-      expect(textoDe(dialogoAbierto())).toContain("Ya hay alguien con el nombre ana.");
-      completar("Nombre", "ana g", dialogoAbierto());
-      hacerClic("Guardar", dialogoAbierto());
-
-      expect(hayDialogoAbierto()).toBe(false);
-      expect(nombresDeParticipantes(aplicacion)).toContain("ana g");
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
-    });
-
-    it("registrar el nombre de alguien que participa pide otro nombre", async () => {
-      const { aplicacion } = montar(almacenamientosConAnaInactiva());
-      await navegarA("Participantes");
-      hacerClic("Registrar participante");
-      completar("Nombre", "beto", dialogoAbierto());
-
-      hacerClic("Guardar", dialogoAbierto());
-
-      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe("Ya hay alguien con el nombre beto.");
-      expect(nombresDeParticipantes(aplicacion)).toEqual(["ana", "beto", "carla", "dani"]);
+      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(`Ya hay alguien con el nombre ${nombre}.`);
+      expect(nombresDeParticipantes(aplicacion)).toEqual(registrados);
+      expect(aplicacion.grupo().caja().movimientos()).toHaveLength(movimientos);
     });
 
     it("quien tiene la garantía incompleta figura entre quienes participan con ese estado", async () => {
@@ -491,17 +441,6 @@ describe("VistaPrincipal", () => {
       await navegarA("Participantes");
 
       expect(filasDeQuienesParticipan()).toContainEqual(["beto", "activo (regularizar garantía)", ""]);
-    });
-
-    it("registrar el nombre de alguien con la garantía incompleta pide otro nombre", async () => {
-      montar(almacenamientosConGarantiasIncompletas());
-      await navegarA("Participantes");
-      hacerClic("Registrar participante");
-      completar("Nombre", "beto", dialogoAbierto());
-
-      hacerClic("Guardar", dialogoAbierto());
-
-      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe("Ya hay alguien con el nombre beto.");
     });
 
     it("quien superó la tolerancia de faltas figura entre quienes ya no participan, para reingresarlo, y no entre quienes participan", async () => {
@@ -842,17 +781,20 @@ describe("VistaPrincipal", () => {
       expect(textosDeLasCeldas(fila("eva"))).toEqual(["", "eva", "inactivo", "Cobrar garantía y habilitar"]);
     });
 
-    it("si vuelve alguien que ya no participa y es la misma persona, se le cobra la garantía y queda marcado como presente", () => {
+    it("si vino alguien nuevo con el nombre de quien ya no participa, avisa cómo reingresarlo y pide otro nombre, sin cobrarle nada", () => {
       const { aplicacion } = montar(almacenamientosConAnaFueraDeLaTolerancia());
+      const movimientos = aplicacion.grupo().caja().movimientos().length;
       hacerClic("Registrar un encuentro");
-
       hacerClic("Registrar nuevo participante");
       completar("Nombre", "ana", dialogoAbierto());
-      hacerClic("Guardar", dialogoAbierto());
-      hacerClic("Marcar como cobrado ($ 1.000)", dialogoAbierto());
 
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("participando");
-      expect(casillaDeAsistencia("ana").checked).toBe(true);
+      hacerClic("Guardar", dialogoAbierto());
+
+      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(
+        "Ya hay alguien con el nombre ana, que ya no participa. Para que vuelva, usá Reingresar en Participantes.",
+      );
+      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
+      expect(aplicacion.grupo().caja().movimientos()).toHaveLength(movimientos);
     });
 
     it("un inactivo figura en la lista de asistencia con sus faltas contra la tolerancia", () => {
@@ -868,45 +810,33 @@ describe("VistaPrincipal", () => {
       ]);
     });
 
-    it("si vino alguien nuevo con el nombre de alguien que puede asistir, avisa que ya está en la lista de asistencia y pide otro nombre", () => {
-      const { aplicacion } = montar(almacenamientosConAnaInactiva());
-      hacerClic("Registrar un encuentro");
-      hacerClic("Registrar nuevo participante");
-      completar("Nombre", "beto", dialogoAbierto());
+    it.each([
+      { caso: "alguien que puede asistir", almacenamientos: almacenamientosConAnaInactiva, nombre: "beto" },
+      {
+        caso: "alguien con la garantía incompleta",
+        almacenamientos: almacenamientosConGarantiasIncompletas,
+        nombre: "beto",
+      },
+      { caso: "un inactivo de la lista de asistencia", almacenamientos: almacenamientosConAnaInactiva, nombre: "ana" },
+    ])(
+      "si vino alguien nuevo con el nombre de $caso, pide otro nombre, sin cobrarle nada",
+      ({ almacenamientos, nombre }) => {
+        const { aplicacion } = montar(almacenamientos());
+        const registrados = nombresDeParticipantes(aplicacion);
+        const movimientos = aplicacion.grupo().caja().movimientos().length;
+        hacerClic("Registrar un encuentro");
+        hacerClic("Registrar nuevo participante");
+        completar("Nombre", nombre, dialogoAbierto());
 
-      hacerClic("Guardar", dialogoAbierto());
+        hacerClic("Guardar", dialogoAbierto());
 
-      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(
-        "beto ya está en la lista de asistencia. Si te referís a otra persona, usá un nombre distinto.",
-      );
-      expect(nombresDeParticipantes(aplicacion)).toEqual(["ana", "beto", "carla", "dani"]);
-    });
-
-    it("si vino alguien nuevo con el nombre de alguien con la garantía incompleta, avisa que ya está en la lista de asistencia y pide otro nombre", () => {
-      montar(almacenamientosConGarantiasIncompletas());
-      hacerClic("Registrar un encuentro");
-      hacerClic("Registrar nuevo participante");
-      completar("Nombre", "beto", dialogoAbierto());
-
-      hacerClic("Guardar", dialogoAbierto());
-
-      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(
-        "beto ya está en la lista de asistencia. Si te referís a otra persona, usá un nombre distinto.",
-      );
-    });
-
-    it("si vino alguien nuevo con el nombre de un inactivo de la lista de asistencia, pregunta si es la misma persona", () => {
-      montar(almacenamientosConAnaInactiva());
-      hacerClic("Registrar un encuentro");
-      hacerClic("Registrar nuevo participante");
-      completar("Nombre", "ana", dialogoAbierto());
-
-      hacerClic("Guardar", dialogoAbierto());
-
-      expect(textoDe(dialogoAbierto())).toContain(
-        "Ya hay alguien con el nombre ana. ¿Es la misma persona? En ese caso, hay que cobrarle $ 1.000 de garantía.",
-      );
-    });
+        expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(
+          `Ya hay alguien con el nombre ${nombre}.`,
+        );
+        expect(nombresDeParticipantes(aplicacion)).toEqual(registrados);
+        expect(aplicacion.grupo().caja().movimientos()).toHaveLength(movimientos);
+      },
+    );
 
     it("a quien tiene la garantía incompleta se le cobra la diferencia para habilitarlo, y queda marcado como presente", () => {
       const { aplicacion } = montar(almacenamientosConGarantiasIncompletas());

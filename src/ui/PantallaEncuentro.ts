@@ -1,17 +1,23 @@
 import { fechaYHora, monto } from "../app/Formato.ts";
 import type { PlanillaDeAsistencia } from "../app/PlanillaDeAsistencia.ts";
+import type { Grupo } from "../models/Grupo.ts";
 import type { Participante } from "../models/Participante.ts";
 import { Dialogo, mostrarEnDialogo } from "./Dialogo.ts";
 import { DialogoDeCobroDeGarantia, tituloDelCobroDeLaGarantiaA } from "./DialogoDeCobroDeGarantia.ts";
 import { DialogoDePagoDeSaldoAFavor } from "./DialogoDePagoDeSaldoAFavor.ts";
-import { DialogoDeRegistro } from "./DialogoDeRegistro.ts";
+import { DialogoDeRegistro, yaHayAlguienConElNombre } from "./DialogoDeRegistro.ts";
 import { alerta, boton, botonDeEnvio, crear, fila, formulario, type Hijo, tablaOAviso } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { alfabetico, porNombre } from "./Orden.ts";
 import { estadoDe } from "./TextoDeEstado.ts";
 
-const avisoDeQueYaEstaEnLaLista = (participante: Participante): string =>
-  `${participante.nombre()} ya está en la lista de asistencia. Si te referís a otra persona, usá un nombre distinto.`;
+// Quien ya no participa no está en la lista de asistencia, así que se explica cómo hacerlo volver.
+const avisoDeNombreUsado = (grupo: Grupo, participante: Participante): string => {
+  const yaHayAlguien = yaHayAlguienConElNombre(participante.nombre());
+  return grupo.quienesYaNoParticipan().includes(participante)
+    ? `${yaHayAlguien}, que ya no participa. Para que vuelva, usá Reingresar en Participantes.`
+    : `${yaHayAlguien}.`;
+};
 
 export class PantallaEncuentro {
   private _entorno: Entorno;
@@ -142,8 +148,8 @@ export class PantallaEncuentro {
   }
 
   private _abrirIngreso(): void {
-    new DialogoDeRegistro(this._entorno, "Registrar nuevo participante", (nombre) => this._cobrarGarantia(nombre))
-      .conPedidoPorNombreUsado(avisoDeQueYaEstaEnLaLista)
+    new DialogoDeRegistro(this._entorno, "Registrar nuevo participante")
+      .conPedidoPorNombreUsado((participante) => avisoDeNombreUsado(this._entorno.grupo(), participante))
       .abrir();
   }
 

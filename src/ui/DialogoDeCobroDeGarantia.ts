@@ -10,19 +10,17 @@ export const tituloDelCobroDeLaGarantiaA = (nombre: string): string => `Cobrar l
 const efectivoParaLaGarantiaDe = (grupo: Grupo, participante: Participante): number =>
   grupo.garantiaPorCobrarA(participante) - grupo.saldoAFavorParaLaGarantiaDe(participante);
 
-export const cobroDeLaGarantiaA = (grupo: Grupo, participante: Participante): string => {
+const cobroDeLaGarantiaA = (grupo: Grupo, participante: Participante): string => {
   const porCobrar = grupo.garantiaPorCobrarA(participante);
   if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante))
-    return `la garantía de ${monto(porCobrar)} la cubre su saldo a favor: no hay que cobrarle nada.`;
+    return `La garantía de ${monto(porCobrar)} la cubre su saldo a favor: no hay que cobrarle nada.`;
 
   const deSaldoAFavor = grupo.saldoAFavorParaLaGarantiaDe(participante);
-  if (deSaldoAFavor === 0) return `hay que cobrarle ${monto(porCobrar)} de garantía.`;
+  if (deSaldoAFavor === 0) return `Hay que cobrarle ${monto(porCobrar)} de garantía.`;
 
   const enEfectivo = monto(porCobrar - deSaldoAFavor);
-  return `hay que cobrarle ${enEfectivo} en efectivo; los otros ${monto(deSaldoAFavor)} de la garantía de ${monto(porCobrar)} salen de su saldo a favor.`;
+  return `Hay que cobrarle ${enEfectivo} en efectivo; los otros ${monto(deSaldoAFavor)} de la garantía de ${monto(porCobrar)} salen de su saldo a favor.`;
 };
-
-const conMayuscula = (texto: string): string => texto[0].toUpperCase() + texto.slice(1);
 
 const avisoDeCompletarLaGarantia = (grupo: Grupo, participante: Participante): string => {
   const porCobrar = grupo.garantiaPorCobrarA(participante);
@@ -40,10 +38,10 @@ const avisoDeCompletarLaGarantia = (grupo: Grupo, participante: Participante): s
 
 const avisoDeCobro = (grupo: Grupo, participante: Participante): string =>
   grupo.situacionDe(participante) === "inactivo"
-    ? conMayuscula(cobroDeLaGarantiaA(grupo, participante))
+    ? cobroDeLaGarantiaA(grupo, participante)
     : avisoDeCompletarLaGarantia(grupo, participante);
 
-export const registroDelCobroA = (grupo: Grupo, participante: Participante): string => {
+const registroDelCobroA = (grupo: Grupo, participante: Participante): string => {
   if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante)) return "Marcar como cobrado (desde saldo a favor)";
 
   return `Marcar como cobrado (${monto(efectivoParaLaGarantiaDe(grupo, participante))})`;
