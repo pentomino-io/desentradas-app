@@ -13,13 +13,13 @@ const efectivoParaLaGarantiaDe = (grupo: Grupo, participante: Participante): num
 const cobroDeLaGarantiaA = (grupo: Grupo, participante: Participante): string => {
   const porCobrar = grupo.garantiaPorCobrarA(participante);
   if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante))
-    return `La garantía de ${monto(porCobrar)} la cubre su saldo a favor: no hay que cobrarle nada.`;
+    return `Su saldo a favor cubre la garantía de ${monto(porCobrar)}. No hay que cobrarle nada en efectivo.`;
 
   const deSaldoAFavor = grupo.saldoAFavorParaLaGarantiaDe(participante);
   if (deSaldoAFavor === 0) return `Hay que cobrarle ${monto(porCobrar)} de garantía.`;
 
   const enEfectivo = monto(porCobrar - deSaldoAFavor);
-  return `Hay que cobrarle ${enEfectivo} en efectivo; los otros ${monto(deSaldoAFavor)} de la garantía de ${monto(porCobrar)} salen de su saldo a favor.`;
+  return `Hay que cobrarle ${enEfectivo} en efectivo. Los otros ${monto(deSaldoAFavor)} de la garantía de ${monto(porCobrar)} salen de su saldo a favor.`;
 };
 
 const avisoDeCompletarLaGarantia = (grupo: Grupo, participante: Participante): string => {
@@ -30,10 +30,10 @@ const avisoDeCompletarLaGarantia = (grupo: Grupo, participante: Participante): s
 
   const faltante = `Le faltan ${monto(porCobrar)} para ${completar}.`;
   if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante))
-    return `${faltante} Lo cubre su saldo a favor: no hay que cobrarle nada.`;
+    return `${faltante} Su saldo a favor lo cubre, así que no hay que cobrarle nada en efectivo.`;
 
   const enEfectivo = monto(porCobrar - deSaldoAFavor);
-  return `${faltante} Hay que cobrarle ${enEfectivo} en efectivo; los otros ${monto(deSaldoAFavor)} salen de su saldo a favor.`;
+  return `${faltante} Hay que cobrarle ${enEfectivo} en efectivo. Los otros ${monto(deSaldoAFavor)} salen de su saldo a favor.`;
 };
 
 const avisoDeCobro = (grupo: Grupo, participante: Participante): string =>

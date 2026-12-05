@@ -570,7 +570,7 @@ describe("VistaPrincipal", () => {
       expect(textoDe(fila("carla").querySelector(".falta")!)).toBe("−$ 500");
     });
 
-    it("a quien tiene saldo a favor que cubre lo que le falta de la garantía se la completa con él, sin cobrarle nada", async () => {
+    it("a quien tiene saldo a favor que cubre lo que le falta de la garantía se la completa con él, sin cobrarle nada en efectivo", async () => {
       const almacenamientos = almacenamientosConAnaInactiva(); // beto recibe 334
       nuevaAplicacion(almacenamientos).cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1300 }));
       const { aplicacion } = montar(almacenamientos);
@@ -578,7 +578,7 @@ describe("VistaPrincipal", () => {
 
       hacerClic("Cobrar garantía", fila("beto"));
       expect(textoDe(dialogoAbierto())).toContain(
-        "Le faltan $ 300 para completar la garantía de $ 1.300. Lo cubre su saldo a favor: no hay que cobrarle nada.",
+        "Le faltan $ 300 para completar la garantía de $ 1.300. Su saldo a favor lo cubre, así que no hay que cobrarle nada en efectivo.",
       );
       hacerClic("Marcar como cobrado (desde saldo a favor)", dialogoAbierto());
 
@@ -863,7 +863,7 @@ describe("VistaPrincipal", () => {
 
       hacerClic("Cobrar garantía y habilitar", fila("ana"));
       expect(textoDe(dialogoAbierto())).toContain(
-        "Hay que cobrarle $ 500 en efectivo; los otros $ 500 de la garantía de $ 1.000 salen de su saldo a favor.",
+        "Hay que cobrarle $ 500 en efectivo. Los otros $ 500 de la garantía de $ 1.000 salen de su saldo a favor.",
       );
       hacerClic("Marcar como cobrado ($ 500)", dialogoAbierto());
 
@@ -879,7 +879,7 @@ describe("VistaPrincipal", () => {
 
       hacerClic("Cobrar garantía y habilitar", fila("ana"));
       expect(textoDe(dialogoAbierto())).toContain(
-        "La garantía de $ 400 la cubre su saldo a favor: no hay que cobrarle nada.",
+        "Su saldo a favor cubre la garantía de $ 400. No hay que cobrarle nada en efectivo.",
       );
       hacerClic("Marcar como cobrado (desde saldo a favor)", dialogoAbierto());
 
@@ -895,7 +895,7 @@ describe("VistaPrincipal", () => {
 
       hacerClic("Cobrar garantía y habilitar", fila("beto"));
       expect(textoDe(dialogoAbierto())).toContain(
-        "Le faltan $ 500 para completar la garantía de $ 1.500. Hay que cobrarle $ 166 en efectivo; los otros $ 334 salen de su saldo a favor.",
+        "Le faltan $ 500 para completar la garantía de $ 1.500. Hay que cobrarle $ 166 en efectivo. Los otros $ 334 salen de su saldo a favor.",
       );
       hacerClic("Marcar como cobrado ($ 166)", dialogoAbierto());
 
