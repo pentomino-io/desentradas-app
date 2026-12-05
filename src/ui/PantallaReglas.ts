@@ -5,7 +5,7 @@ import type { CambioDeGarantia } from "../models/CambioDeGarantia.ts";
 import { Dialogo } from "./Dialogo.ts";
 import { alerta, botonDeEnvio, crear, desplegable, fila, formulario, intentar, tabla } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
-import { camposDeReglas, explicacionDeLaDesentrada, reglasDesde } from "./FormularioDeReglas.ts";
+import { camposDeReglas, reglasDesde } from "./FormularioDeReglas.ts";
 import { alfabetico } from "./Orden.ts";
 
 const faltasSeguidas = (cantidad: number): string =>
@@ -16,8 +16,10 @@ const valoresDe = (reglas: Reglas): string[] => [
   monto(reglas.desentrada()),
 ];
 
-const explicacionDeLaTolerancia =
-  "Quien falta más veces seguidas deja de aparecer en la lista de asistencia; para volver hay que usar Reingresar, en Participantes.";
+const explicacionDeLaDesentrada =
+  "Se adelanta como garantía la primera vez que se asiste; quien falta la pierde y se reparte entre quienes fueron.";
+
+const explicacionDeLaTolerancia = "Quienes falten más veces dejan de aparecer en la lista de asistencia.";
 
 const formatoDeEnumeracion = new Intl.ListFormat("es-AR", { type: "conjunction" });
 const enumeracion = (nombres: readonly string[]): string => formatoDeEnumeracion.format(nombres);
@@ -106,7 +108,7 @@ export class PantallaReglas {
       (completado) => this._cambiar(completado),
       ...camposDeReglas(this._entorno.grupo().reglas()),
       this._errores,
-      crear("p", {}, botonDeEnvio("Cambiar reglas")),
+      crear("p", {}, botonDeEnvio("Guardar reglas")),
     );
   }
 

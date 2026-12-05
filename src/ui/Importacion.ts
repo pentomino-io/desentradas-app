@@ -13,13 +13,22 @@ export class Importacion {
   }
 
   elementos(): Hijo[] {
+    return [crear("label", {}, "Importar ", this._entrada()), this._errores];
+  }
+
+  elementosSinEtiqueta(nombre: string): Hijo[] {
+    return [this._entrada(nombre), this._errores];
+  }
+
+  private _entrada(nombre?: string): HTMLInputElement {
     const archivo = crear("input", {
       type: "file",
       name: "archivo",
       accept: ".json,application/json",
+      "aria-label": nombre,
       onchange: () => this._leer(archivo),
     });
-    return [crear("label", {}, "Importar ", archivo), this._errores];
+    return archivo;
   }
 
   private _leer(entrada: HTMLInputElement): void {
@@ -46,7 +55,7 @@ export class Importacion {
     const aviso = crear(
       "p",
       {},
-      `Se va a reemplazar todo lo guardado en este dispositivo por el contenido de "${nombreDelArchivo}". No se puede deshacer: si querés conservar lo actual, exportalo antes.`,
+      `Se va a reemplazar todo lo guardado en este dispositivo por el contenido de "${nombreDelArchivo}" (no se puede deshacer).`,
     );
     new Dialogo(this._entorno, "¿Reemplazar los datos?", [aviso], "Reemplazar", () => this._importar(texto)).abrir();
   }

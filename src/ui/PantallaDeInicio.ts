@@ -1,12 +1,14 @@
 import { campoDeTexto } from "./Campos.ts";
 import { Reglas } from "../models/Reglas.ts";
-import { alerta, botonDeEnvio, crear, formulario, numeroDe, valorDe } from "./dom.ts";
+import { alerta, botonDeEnvio, crear, formulario, intentar, numeroDe, valorDe } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { explicacionDeLaCargaFallida } from "./ExplicacionDeErrores.ts";
 import { Importacion } from "./Importacion.ts";
-import { campoDeDesentrada, explicacionDeLaDesentrada } from "./FormularioDeReglas.ts";
+import { campoDeDesentrada } from "./FormularioDeReglas.ts";
 
 const toleranciaDeFaltasInicial = 3;
+
+const tituloDeLaCarga = "Cargar archivo de grupo";
 
 export class PantallaDeInicio {
   private _entorno: Entorno;
@@ -28,23 +30,25 @@ export class PantallaDeInicio {
       formulario(
         (completado) => this._crearGrupo(completado),
         campoDeTexto("Nombre del grupo", "nombreDelGrupo", creacionAnterior?.nombreDelGrupo() ?? ""),
-        campoDeDesentrada(creacionAnterior?.reglas().desentrada(), explicacionDeLaDesentrada),
+        campoDeDesentrada(creacionAnterior?.reglas().desentrada()),
         this._errores,
         botonDeEnvio("Crear"),
       ),
+      crear("hr"),
       crear(
         "form",
         { onsubmit: (evento: Event) => evento.preventDefault() },
-        crear("h3", {}, "Copia de seguridad"),
-        ...new Importacion(this._entorno).elementos(),
+        crear("h3", {}, tituloDeLaCarga),
+        ...new Importacion(this._entorno).elementosSinEtiqueta(tituloDeLaCarga),
       ),
     );
   }
 
   private _crearGrupo(formulario: HTMLFormElement): void {
-    this._entorno.intentarYRefrescar(() => {
+    const creado = intentar(() => {
       const reglas = new Reglas(this._entorno.ahora(), toleranciaDeFaltasInicial, numeroDe(formulario, "desentrada"));
       this._entorno.aplicacion().crearGrupo(valorDe(formulario, "nombreDelGrupo"), reglas);
     }, this._errores);
+    if (creado) this._entorno.irAParticipantes();
   }
 }

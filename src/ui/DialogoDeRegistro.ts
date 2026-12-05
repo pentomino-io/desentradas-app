@@ -44,7 +44,7 @@ export class DialogoDeRegistro {
       this._entorno,
       this._titulo,
       [pedido !== undefined && crear("p", {}, pedido), campoDeTexto("Nombre", "nombre")],
-      "Registrar",
+      "Guardar",
       (formulario) => this._registrar(valorDe(formulario, "nombre").trim()),
     ).abrir();
   }

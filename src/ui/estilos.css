@@ -38,6 +38,12 @@ h3 {
   font-size: 1rem;
 }
 
+hr {
+  border: 0;
+  border-top: 2px solid;
+  margin: 2rem 0;
+}
+
 nav {
   display: flex;
   flex-wrap: wrap;

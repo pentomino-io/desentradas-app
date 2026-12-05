@@ -9,7 +9,7 @@ const VERSION = 3;
 
 abstract class VersionDistinta extends Error {
   constructor(version: number) {
-    super(`Versión de bitácora ${version}; esta app lee la ${VERSION}`);
+    super(`Versión del formato v${version}, versión soportada v${VERSION}`);
   }
 }
 

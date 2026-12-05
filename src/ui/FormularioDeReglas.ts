@@ -2,11 +2,8 @@ import { Reglas } from "../models/Reglas.ts";
 import { campoNumerico } from "./Campos.ts";
 import { numeroDe } from "./dom.ts";
 
-export const explicacionDeLaDesentrada =
-  "Se adelanta como garantía antes de asistir; quien falta la pierde y se reparte entre quienes fueron.";
-
-export const campoDeDesentrada = (desentrada = 1, ayuda?: string): HTMLElement =>
-  campoNumerico("¿De cuánto es la desentrada?", "desentrada", desentrada, 1, ayuda);
+export const campoDeDesentrada = (desentrada = 1): HTMLElement =>
+  campoNumerico("¿De cuánto es la desentrada?", "desentrada", desentrada, 1);
 
 export const camposDeReglas = (reglas: Reglas): HTMLElement[] => [
   campoNumerico(

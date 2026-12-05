@@ -45,12 +45,26 @@ export class PantallaParticipantes {
     const grupo = this._entorno.grupo();
     const activos = grupo.posiblesAsistentes().toSorted(porAtencionYNombre(grupo));
     return tablaOAviso(
-      "Quienes participan",
+      "Participantes",
       ["Nombre", "Estado", ""],
       activos.map((participante) => this._filaDeActivo(participante)),
-      "Todavía no hay nadie",
+      "Todavía no hay participantes registrados en el grupo",
       boton("Registrar participante", () => this._abrirIngreso()),
+      ...(activos.length > 0 ? [" ", this._botonDelEncuentro()] : []),
     );
+  }
+
+  private _botonDelEncuentro(): HTMLButtonElement {
+    if (this._entorno.aplicacion().tienePlanillaDeAsistencia()) {
+      return boton("Ver encuentro en curso", () => this._entorno.irAlEncuentro());
+    }
+
+    return boton("Registrar un encuentro", () => this._empezarEncuentro());
+  }
+
+  private _empezarEncuentro(): void {
+    this._entorno.aplicacion().empezarPlanillaDeAsistencia();
+    this._entorno.irAlEncuentro();
   }
 
   private _filaDeActivo(participante: Participante): HTMLTableRowElement {

@@ -10,7 +10,7 @@ export class DialogoDePagoDeSaldoAFavor extends Dialogo {
       entorno,
       `Pagarle a ${nombre} su saldo a favor`,
       [crear("p", {}, `Hay que pagarle ${aPagar}.`)],
-      `Registrar pago de ${aPagar}`,
+      `Marcar como pagado (${aPagar})`,
       () => entorno.aplicacion().pagar(nombre, entorno.ahora()),
     );
   }

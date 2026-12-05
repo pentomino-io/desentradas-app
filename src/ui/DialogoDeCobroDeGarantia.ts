@@ -44,9 +44,9 @@ const avisoDeCobro = (grupo: Grupo, participante: Participante): string =>
     : avisoDeCompletarLaGarantia(grupo, participante);
 
 export const registroDelCobroA = (grupo: Grupo, participante: Participante): string => {
-  if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante)) return "Registrar cobro con saldo a favor";
+  if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante)) return "Marcar como cobrado (desde saldo a favor)";
 
-  return `Registrar cobro de ${monto(efectivoParaLaGarantiaDe(grupo, participante))}`;
+  return `Marcar como cobrado (${monto(efectivoParaLaGarantiaDe(grupo, participante))})`;
 };
 
 export class DialogoDeCobroDeGarantia extends Dialogo {

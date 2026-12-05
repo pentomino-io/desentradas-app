@@ -50,7 +50,7 @@ export const tabla = (
   titulo: string | undefined,
   encabezados: readonly string[],
   filas: HTMLTableRowElement[],
-  pie?: HTMLElement,
+  ...pie: Hijo[]
 ): HTMLElement | undefined =>
   filas.length === 0
     ? undefined
@@ -63,7 +63,12 @@ export const tabla = (
           titulo !== undefined && crear("caption", {}, titulo),
           crear("thead", {}, crear("tr", {}, ...encabezados.map((texto) => crear("th", {}, texto)))),
           crear("tbody", {}, ...filas),
-          pie !== undefined && crear("tfoot", {}, crear("tr", {}, crear("td", { colspan: encabezados.length }, pie))),
+          pie.length > 0 &&
+            crear(
+              "tfoot",
+              {},
+              crear("tr", {}, crear("td", { colspan: encabezados.length }, crear("span", {}, ...pie))),
+            ),
         ),
       );
 
@@ -72,10 +77,10 @@ export const tablaOAviso = (
   encabezados: readonly string[],
   filas: HTMLTableRowElement[],
   aviso: string,
-  pie?: HTMLElement,
+  ...pie: Hijo[]
 ): Hijo[] => {
-  const elemento = tabla(titulo, encabezados, filas, pie);
-  return elemento !== undefined ? [elemento] : [crear("p", {}, aviso), pie !== undefined && crear("p", {}, pie)];
+  const elemento = tabla(titulo, encabezados, filas, ...pie);
+  return elemento !== undefined ? [elemento] : [crear("p", {}, aviso), pie.length > 0 && crear("p", {}, ...pie)];
 };
 
 export const desplegable = (titulo: string, contenido: HTMLElement | undefined): HTMLElement | undefined =>

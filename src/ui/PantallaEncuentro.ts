@@ -31,7 +31,7 @@ export class PantallaEncuentro {
         : crear(
             "p",
             {},
-            boton("Empezar encuentro", () => this._empezar()),
+            boton("Registrar un encuentro", () => this._empezar()),
           ),
     );
   }
@@ -46,7 +46,7 @@ export class PantallaEncuentro {
         {},
         boton("Descartar", () => this._descartar()),
         " ",
-        botonDeEnvio("Registrar encuentro"),
+        botonDeEnvio("Guardar encuentro"),
       ),
     );
   }
@@ -79,8 +79,8 @@ export class PantallaEncuentro {
       "Asistencia",
       ["Presente", "Nombre", "Estado", ""],
       posiblesAsistentes.map((participante) => this._filaDe(participante)),
-      "Todavía no hay nadie",
-      boton("Vino alguien nuevo", () => this._abrirIngreso()),
+      "Todavía no hay participantes registrados en el grupo",
+      boton("Registrar nuevo participante", () => this._abrirIngreso()),
     );
   }
 
@@ -105,7 +105,7 @@ export class PantallaEncuentro {
     if (!this._planillaDeAsistencia().asiste(nombre)) return false;
 
     const saldoAFavor = this._entorno.grupo().caja().saldoAFavorDe(nombre);
-    return saldoAFavor > 0 && boton(`Pagar ${monto(saldoAFavor)}`, () => this._pagar(nombre));
+    return saldoAFavor > 0 && boton(`Pagarle ${monto(saldoAFavor)}`, () => this._pagar(nombre));
   }
 
   private _hayAsistentes(): boolean {
@@ -145,7 +145,7 @@ export class PantallaEncuentro {
   }
 
   private _abrirIngreso(): void {
-    new DialogoDeRegistro(this._entorno, "Vino alguien nuevo", consecuenciaDelCobro, (nombre) =>
+    new DialogoDeRegistro(this._entorno, "Registrar nuevo participante", consecuenciaDelCobro, (nombre) =>
       this._cobrarGarantia(nombre),
     )
       .conPedidoPorNombreUsado((participante) => this._pedidoDeIrALaListaPor(participante))
@@ -162,9 +162,9 @@ export class PantallaEncuentro {
     if (!this._hayAsistentes()) {
       mostrarEnDialogo(
         this._entorno,
-        "Registrar encuentro",
+        "Guardar encuentro",
         "Volver",
-        crear("p", {}, "No se puede registrar el encuentro sin asistentes."),
+        crear("p", {}, "No se puede guardar el encuentro sin asistentes."),
       );
     } else {
       this._pedirConfirmacion();
@@ -176,12 +176,12 @@ export class PantallaEncuentro {
     const aviso = ausentes.length === 0 ? "Nadie queda ausente." : `Quedan ausentes: ${ausentes.join(", ")}.`;
     new Dialogo(
       this._entorno,
-      "Registrar encuentro",
+      "Guardar encuentro",
       [
-        crear("p", {}, `Se va a registrar el encuentro con fecha ${fechaYHora(this._entorno.ahora())}.`),
+        crear("p", {}, `Se va a guardar el encuentro con fecha ${fechaYHora(this._entorno.ahora())}.`),
         crear("p", {}, aviso),
       ],
-      "Confirmar",
+      "Guardar",
       () => {
         this._entorno.aplicacion().registrarEncuentroSegunPlanillaDeAsistencia(this._entorno.ahora());
         this._entorno.irAlHistorial();

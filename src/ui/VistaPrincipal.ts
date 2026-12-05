@@ -85,6 +85,14 @@ export class VistaPrincipal implements Entorno {
     }
   }
 
+  irAParticipantes(): void {
+    this._irA("participantes");
+  }
+
+  irAlEncuentro(): void {
+    this._irA("encuentro");
+  }
+
   irAlHistorial(): void {
     this._irA("historial");
   }
