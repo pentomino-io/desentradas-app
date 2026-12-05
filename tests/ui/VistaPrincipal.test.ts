@@ -153,7 +153,8 @@ const hayDesplegable = (titulo: string) => hayElementoConTexto("summary", titulo
 const esperarElCambioDeHash = () => new Promise((resolver) => setTimeout(resolver, 0));
 
 const navegarA = async (pestania: string) => {
-  elementoConTexto<HTMLAnchorElement>("nav a", pestania).click();
+  // La pestaña puede tener al lado cuántas cosas hay pendientes.
+  buscar<HTMLAnchorElement>("nav a", (texto) => texto.startsWith(pestania), document)!.click();
   await esperarElCambioDeHash();
 };
 
@@ -389,7 +390,7 @@ describe("VistaPrincipal", () => {
       hacerClic("Guardar", dialogoAbierto());
 
       expect(hayDialogoAbierto()).toBe(false);
-      expect(filasDeQuienesParticipan()).toEqual([["ana", "inactivo (0/2 faltas)", "Cobrar garantía"]]);
+      expect(filasDeQuienesParticipan()).toEqual([["ana", "inactivo", "Cobrar garantía"]]);
       expect(aplicacion.grupo().caja().movimientos()).toEqual([]);
     });
 
@@ -489,7 +490,7 @@ describe("VistaPrincipal", () => {
 
       await navegarA("Participantes");
 
-      expect(filasDeQuienesParticipan()).toContainEqual(["beto", "garantía incompleta", ""]);
+      expect(filasDeQuienesParticipan()).toContainEqual(["beto", "activo (regularizar garantía)", ""]);
     });
 
     it("registrar el nombre de alguien con la garantía incompleta pide otro nombre", async () => {
@@ -536,6 +537,23 @@ describe("VistaPrincipal", () => {
   describe("pantalla de caja", () => {
     it.each([
       {
+        caso: "cuántas personas tienen saldo pendiente",
+        almacenamientos: almacenamientosConAnaInactiva,
+        pestania: "Caja 3 pendientes",
+      },
+      {
+        caso: "nada si nadie tiene saldo pendiente",
+        almacenamientos: almacenamientosConGrupoSinParticipantes,
+        pestania: "Caja",
+      },
+    ])("la pestaña de la caja muestra $caso", ({ almacenamientos, pestania }) => {
+      montar(almacenamientos());
+
+      expect(textoDe(document.querySelector('nav a[href="#caja"]')!)).toBe(pestania);
+    });
+
+    it.each([
+      {
         caso: "lo cobrado menos lo pagado",
         almacenamientos: almacenamientosConAnaInactiva,
         primerosTotales: ["En caja $ 4.000", "Saldos a favor por pagar $ 1.000"],
@@ -557,14 +575,14 @@ describe("VistaPrincipal", () => {
       },
     );
 
-    it("la caja muestra el saldo a favor de cada uno y el total por pagar, y no muestra garantías por completar si no hay ninguna", async () => {
+    it("la caja muestra el saldo a favor de cada uno y el total por pagar, y no muestra garantías a regularizar si no hay ninguna", async () => {
       const almacenamientos = almacenamientosConAnaInactiva(); // beto recibe 334, carla y dani 333
       nuevaAplicacion(almacenamientos).registrarEncuentro(dia(3), ["dani", "carla"], ["ana", "beto"]); // carla y dani reciben 500
       montar(almacenamientos);
 
       await navegarA("Caja");
 
-      expect(buscar("p", (texto) => texto.startsWith("Garantías por completar"), document)).toBeUndefined();
+      expect(buscar("p", (texto) => texto.startsWith("Garantías a regularizar"), document)).toBeUndefined();
       expect(hayElementoConTexto("p", "Saldos a favor por pagar $ 2.000")).toBe(true);
       expect(filasDe(elementoConTexto("caption", "Saldos").parentElement!)).toEqual([
         ["beto", "inactivo", "+$ 334", "Pagar saldo a favor"],
@@ -573,24 +591,19 @@ describe("VistaPrincipal", () => {
       ]);
     });
 
-    it("quien tiene la garantía incompleta y saldo a favor muestra las dos cosas, dice si su saldo a favor la cubre, y cuenta en los dos totales, cada uno aparte", async () => {
+    it("quien tiene la garantía incompleta y saldo a favor muestra las dos cosas y cuenta en los dos totales, cada uno aparte", async () => {
       const almacenamientos = almacenamientosConAnaInactiva(); // beto recibe 334, carla y dani 333
       nuevaAplicacion(almacenamientos).cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1334 }));
       montar(almacenamientos);
 
       await navegarA("Caja");
 
-      expect(hayElementoConTexto("p", "Garantías por completar $ 1.002")).toBe(true);
+      expect(hayElementoConTexto("p", "Garantías a regularizar $ 1.002")).toBe(true);
       expect(hayElementoConTexto("p", "Saldos a favor por pagar $ 1.000")).toBe(true);
       expect(filasDe(elementoConTexto("caption", "Saldos").parentElement!)).toEqual([
-        [
-          "beto",
-          "garantía incompleta (la cubre su saldo a favor)",
-          "−$ 334, +$ 334",
-          "Cobrar garantía Pagar saldo a favor",
-        ],
-        ["carla", "garantía incompleta", "−$ 334, +$ 333", "Cobrar garantía Pagar saldo a favor"],
-        ["dani", "garantía incompleta", "−$ 334, +$ 333", "Cobrar garantía Pagar saldo a favor"],
+        ["beto", "activo (regularizar garantía)", "−$ 334, +$ 334", "Cobrar garantía Pagar saldo a favor"],
+        ["carla", "activo (regularizar garantía)", "−$ 334, +$ 333", "Cobrar garantía Pagar saldo a favor"],
+        ["dani", "activo (regularizar garantía)", "−$ 334, +$ 333", "Cobrar garantía Pagar saldo a favor"],
       ]);
       expect(textoDe(fila("beto").querySelector(".falta")!)).toBe("−$ 334");
       expect(textoDe(fila("beto").querySelector(".a-favor")!)).toBe("+$ 334");
@@ -608,8 +621,13 @@ describe("VistaPrincipal", () => {
       hacerClic("Marcar como cobrado ($ 500)", dialogoAbierto());
 
       expect(aplicacion.grupo().participante("beto")?.garantia()).toBe(1500);
-      expect(hayElementoConTexto("p", "Garantías por completar $ 1.000")).toBe(true);
-      expect(textosDeLasCeldas(fila("carla"))).toEqual(["carla", "garantía incompleta", "−$ 500", "Cobrar garantía"]);
+      expect(hayElementoConTexto("p", "Garantías a regularizar $ 1.000")).toBe(true);
+      expect(textosDeLasCeldas(fila("carla"))).toEqual([
+        "carla",
+        "activo (regularizar garantía)",
+        "−$ 500",
+        "Cobrar garantía",
+      ]);
       expect(textoDe(fila("carla").querySelector(".falta")!)).toBe("−$ 500");
     });
 
@@ -644,8 +662,6 @@ describe("VistaPrincipal", () => {
         [fechaYHora(ahora()), "beto", "−$ 334"],
         ...["dani", "carla", "beto", "ana"].map((nombre) => [fechaYHora(dia(1)), nombre, "+$ 1.000"]),
       ]);
-      expect([...movimientos.querySelectorAll(".salida")].map(textoDe)).toEqual(["−$ 334"]);
-      expect([...movimientos.querySelectorAll(".entrada")].map(textoDe)).toEqual(Array(4).fill("+$ 1.000"));
     });
 
     it("sin saldos dice que no hay nada para cobrar ni pagar", async () => {
@@ -823,12 +839,7 @@ describe("VistaPrincipal", () => {
 
       expect(hayDialogoAbierto()).toBe(false);
       expect(aplicacion.grupo().participante("eva")?.estado()).toBe("inactivo");
-      expect(textosDeLasCeldas(fila("eva"))).toEqual([
-        "",
-        "eva",
-        "inactivo (0/2 faltas)",
-        "Cobrar garantía y habilitar",
-      ]);
+      expect(textosDeLasCeldas(fila("eva"))).toEqual(["", "eva", "inactivo", "Cobrar garantía y habilitar"]);
     });
 
     it("si vuelve alguien que ya no participa y es la misma persona, se le cobra la garantía y queda marcado como presente", () => {
@@ -911,7 +922,7 @@ describe("VistaPrincipal", () => {
       expect(textosDeLasCeldas(fila("carla"))).toEqual([
         "",
         "carla",
-        "garantía incompleta",
+        "activo (regularizar garantía)",
         "Cobrar garantía y habilitar",
       ]);
     });

@@ -6,6 +6,7 @@ import { DialogoDeCobroDeGarantia, tituloDelCobroDeLaGarantiaA } from "./Dialogo
 import { boton, crear, desplegable, fila, type Hijo, tabla, tablaOAviso } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { porNombre } from "./Orden.ts";
+import { situacionDe } from "./TextoDeEstado.ts";
 
 export class PantallaCaja {
   private _entorno: Entorno;
@@ -31,7 +32,7 @@ export class PantallaCaja {
     const porPagar = this._entorno.grupo().caja().totalDeSaldosAFavor();
     return [
       crear("p", {}, `En caja ${monto(this._entorno.grupo().caja().totalEnCaja())}`),
-      porCompletar > 0 && crear("p", { class: "falta" }, `Garantías por completar ${monto(porCompletar)}`),
+      porCompletar > 0 && crear("p", { class: "falta" }, `Garantías a regularizar ${monto(porCompletar)}`),
       porPagar > 0 && crear("p", { class: "a-favor" }, `Saldos a favor por pagar ${monto(porPagar)}`),
     ];
   }
@@ -71,9 +72,7 @@ export class PantallaCaja {
   }
 
   private _estadoDe(saldo: Saldo): string {
-    const participante = this._entorno.grupo().participante(saldo.nombre())!;
-    const situacion = this._entorno.grupo().situacionDe(participante);
-    return saldo.loCubreSuSaldoAFavor() ? `${situacion} (la cubre su saldo a favor)` : situacion;
+    return situacionDe(this._entorno.grupo(), this._entorno.grupo().participante(saldo.nombre())!);
   }
 
   private _tablaDeMovimientos(): HTMLElement | undefined {
@@ -86,13 +85,7 @@ export class PantallaCaja {
   }
 
   private _filaDeMovimiento(movimiento: Movimiento): HTMLTableRowElement {
-    const efecto = movimiento.efectoEnCaja();
-    const clase = efecto > 0 ? "entrada" : "salida";
-    return fila(
-      fechaYHora(movimiento.fecha()),
-      movimiento.persona(),
-      crear("span", { class: clase }, montoConSigno(efecto)),
-    );
+    return fila(fechaYHora(movimiento.fecha()), movimiento.persona(), montoConSigno(movimiento.efectoEnCaja()));
   }
 
   private _abrirCobro(nombre: string): void {

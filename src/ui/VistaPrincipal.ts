@@ -14,17 +14,29 @@ interface Pantalla {
   elemento(): HTMLElement;
 }
 
+interface DefinicionDePantalla {
+  titulo: string;
+  Pantalla: new (entorno: Entorno) => Pantalla;
+  cantidadDePendientes?: (grupo: Grupo) => number;
+}
+
 const pantallas = {
   participantes: { titulo: "Participantes", Pantalla: PantallaParticipantes },
-  caja: { titulo: "Caja", Pantalla: PantallaCaja },
+  caja: { titulo: "Caja", Pantalla: PantallaCaja, cantidadDePendientes: (grupo: Grupo) => grupo.saldos().length },
   encuentro: { titulo: "Encuentro", Pantalla: PantallaEncuentro },
   historial: { titulo: "Historial", Pantalla: PantallaHistorial },
   reglas: { titulo: "Reglas", Pantalla: PantallaReglas },
-} satisfies Record<string, { titulo: string; Pantalla: new (entorno: Entorno) => Pantalla }>;
+} satisfies Record<string, DefinicionDePantalla>;
 
 type NombreDePantalla = keyof typeof pantallas;
 
 const esNombreDePantalla = (texto: string): texto is NombreDePantalla => Object.hasOwn(pantallas, texto);
+
+// El número se ve solo; el resto lo lee el lector de pantalla.
+const pendientes = (cantidad: number): Hijo[] =>
+  cantidad === 0
+    ? []
+    : [" ", crear("span", { class: "pendientes" }, `${cantidad}`, crear("span", { class: "oculto" }, " pendientes"))];
 
 const pantallaDelHash = (): NombreDePantalla | undefined => {
   const nombre = location.hash.slice(1);
@@ -147,8 +159,13 @@ export class VistaPrincipal implements Entorno {
         crear(
           "nav",
           {},
-          ...Object.entries(pantallas).map(([nombre, { titulo }]) =>
-            crear("a", { href: `#${nombre}`, "aria-current": nombre === this._pantallaActual && "page" }, titulo),
+          ...Object.entries<DefinicionDePantalla>(pantallas).map(([nombre, { titulo, cantidadDePendientes }]) =>
+            crear(
+              "a",
+              { href: `#${nombre}`, "aria-current": nombre === this._pantallaActual && "page" },
+              titulo,
+              ...pendientes(cantidadDePendientes?.(this.grupo()) ?? 0),
+            ),
           ),
         ),
     );

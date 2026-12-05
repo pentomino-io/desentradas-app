@@ -29,8 +29,4 @@ export class Saldo {
   tieneAFavor(): boolean {
     return this._aFavor > 0;
   }
-
-  loCubreSuSaldoAFavor(): boolean {
-    return this.debe() && this._aFavor >= this._porCobrar;
-  }
 }
