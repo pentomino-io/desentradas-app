@@ -65,7 +65,6 @@ export class Grupo {
   }
 
   cobrarGarantia(participante: Participante, fecha: Date): void {
-    this._asertarQueEsParticipante(participante);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El cobro de la garantía", fecha);
 
     const cobro = this.cobroDeGarantiaA(participante, fecha);
@@ -74,6 +73,8 @@ export class Grupo {
   }
 
   cobroDeGarantiaA(participante: Participante, fecha: Date): Cobro {
+    this._asertarQueEsParticipante(participante);
+
     const total = this.garantiaPorCobrarA(participante);
     if (total === 0) throw new Error(`${participante.nombre()} ya tiene la garantía completa`);
 

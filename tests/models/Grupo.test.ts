@@ -469,6 +469,15 @@ describe("Grupo", () => {
       }).toThrow("ana no es participante del grupo");
     });
 
+    it("no hay cobro de la garantía que se le haría a quien no es participante del grupo", () => {
+      const grupo = nuevoGrupo();
+      const ana = participanteLlamado("ana");
+
+      expect(() => {
+        grupo.cobroDeGarantiaA(ana, dia(2));
+      }).toThrow("ana no es participante del grupo");
+    });
+
     it("no se le puede cobrar la garantía a quien la tiene completa", () => {
       const { grupo, beto } = grupoConAnaInactiva();
 
