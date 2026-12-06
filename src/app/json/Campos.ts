@@ -55,6 +55,15 @@ export const textos = (objeto: Objeto, campo: string): string[] => {
   return valor;
 };
 
+export const numeros = (objeto: Objeto, campo: string): number[] => {
+  const valor = lista(objeto, campo);
+  if (!valor.every((elemento): elemento is number => typeof elemento === "number" && Number.isFinite(elemento))) {
+    throw formatoInvalido(`"${campo}" debe ser una lista de números`);
+  }
+
+  return valor;
+};
+
 export const segunTipo = <T>(
   objeto: Objeto,
   lectores: Record<string, (campos: Objeto) => T>,

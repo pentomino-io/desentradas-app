@@ -11,9 +11,9 @@ import type { ReglasJson } from "./ReglasJson.ts";
 export type ComandoJson =
   | { tipo: "crear grupo"; nombreDelGrupo: string; reglas: ReglasJson }
   | { tipo: "ingresar"; nombre: string; fecha: string }
-  | { tipo: "cobrar garantía"; nombre: string; fecha: string }
-  | { tipo: "registrar encuentro"; fecha: string; asistentes: readonly string[]; ausentes: readonly string[] }
-  | { tipo: "pagar"; nombre: string; fecha: string }
+  | { tipo: "cobrar garantía"; participante: number; fecha: string }
+  | { tipo: "registrar encuentro"; fecha: string; asistentes: readonly number[]; ausentes: readonly number[] }
+  | { tipo: "pagar"; participante: number; fecha: string }
   | { tipo: "cambiar reglas"; reglas: ReglasJson };
 
 const lectores: Record<ComandoJson["tipo"], (campos: Objeto) => Comando> = {

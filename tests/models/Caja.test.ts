@@ -6,7 +6,7 @@ import { desempate, dia, desentrada, nuevoCredito, participanteLlamado } from ".
 
 const nuevaCaja = () => new Caja(desempate);
 
-const [ana, beto, carla, dario] = ["ana", "beto", "carla", "dario"].map(participanteLlamado);
+const [ana, beto, carla, dario] = ["ana", "beto", "carla", "dario"].map((nombre) => participanteLlamado(nombre));
 
 const saldosAFavorDe = (caja: Caja, participantes: Participante[]) =>
   participantes.map((participante) => [participante.nombre(), caja.saldoAFavorDe(participante)]);

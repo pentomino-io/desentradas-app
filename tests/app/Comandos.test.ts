@@ -186,7 +186,7 @@ describe("Ingresar", () => {
 describe("CobrarGarantia", () => {
   it("le cobra la garantía a la persona en la fecha indicada", () => {
     const grupo = grupoConAnaInactiva();
-    const comando = new CobrarGarantia("ana", dia(3));
+    const comando = new CobrarGarantia(1, dia(3));
 
     comando.ejecutar(grupo, desempate);
 
@@ -194,33 +194,22 @@ describe("CobrarGarantia", () => {
     expect(grupo.participante("ana")?.fechaDelUltimoCambio()).toEqual(dia(3));
   });
 
-  it("se convierte a JSON con el nombre y la fecha en formato ISO, y vuelve igual", () => {
-    const comando = new CobrarGarantia("ana", dia(3));
+  it("se convierte a JSON con el número de participante y la fecha en formato ISO, y vuelve igual", () => {
+    const comando = new CobrarGarantia(1, dia(3));
 
     const json = comando.aJson();
 
-    expect(json).toEqual({ tipo: "cobrar garantía", nombre: "ana", fecha: dia(3).toISOString() });
+    expect(json).toEqual({ tipo: "cobrar garantía", participante: 1, fecha: dia(3).toISOString() });
     expect(comandoDesdeJson(json).aJson()).toEqual(json);
   });
 
   it("no se le puede cobrar la garantía a quien no es participante del grupo", () => {
     const grupo = nuevoGrupo();
-    const comando = new CobrarGarantia("ana", dia(3));
+    const comando = new CobrarGarantia(1, dia(3));
 
     expect(() => {
       comando.ejecutar(grupo, desempate);
-    }).toThrow("ana no es participante del grupo");
-  });
-
-  it("recuerda el nombre sin los espacios de los extremos, tanto al describirse como en JSON", () => {
-    const grupo = grupoCon("ana");
-    const comando = new CobrarGarantia(" ana  ", dia(3));
-
-    const descripcion = comando.describir(grupo);
-    const json = comando.aJson();
-
-    expect(descripcion).toBe("Se cobró la garantía a ana");
-    expect(json).toEqual({ tipo: "cobrar garantía", nombre: "ana", fecha: dia(3).toISOString() });
+    }).toThrow("No hay un participante número 1");
   });
 });
 
@@ -229,7 +218,7 @@ describe("RegistrarEncuentro", () => {
     const grupo = nuevoGrupo();
     const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
     const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-    const comando = new RegistrarEncuentro(dia(2), ["beto"], ["ana"]);
+    const comando = new RegistrarEncuentro(dia(2), [2], [1]);
 
     comando.ejecutar(grupo, desempate);
 
@@ -245,7 +234,7 @@ describe("RegistrarEncuentro", () => {
     const ana = grupo.ingresar("ana", dia(1));
     const beto = grupo.ingresar("beto", dia(1));
     const carla = grupo.ingresar("carla", dia(1));
-    const comando = new RegistrarEncuentro(dia(2), ["beto"], ["ana", "carla"]);
+    const comando = new RegistrarEncuentro(dia(2), [2], [1, 3]);
 
     const asistencia = comando.asistencia(grupo);
 
@@ -255,7 +244,7 @@ describe("RegistrarEncuentro", () => {
   });
 
   it("es el registro de un encuentro", () => {
-    const comando = new RegistrarEncuentro(dia(2), ["beto"], ["ana"]);
+    const comando = new RegistrarEncuentro(dia(2), [2], [1]);
 
     const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
 
@@ -265,33 +254,33 @@ describe("RegistrarEncuentro", () => {
   it("los asistentes deben ser participantes del grupo", () => {
     const grupo = nuevoGrupo();
     ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-    const comando = new RegistrarEncuentro(dia(2), ["beto", "alguien de afuera"], []);
+    const comando = new RegistrarEncuentro(dia(2), [1, 2], []);
 
     expect(() => {
       comando.ejecutar(grupo, desempate);
-    }).toThrow("alguien de afuera no es participante del grupo");
+    }).toThrow("No hay un participante número 2");
   });
 
   it("los ausentes deben ser participantes del grupo", () => {
     const grupo = nuevoGrupo();
     ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-    const comando = new RegistrarEncuentro(dia(2), ["beto"], ["alguien de afuera"]);
+    const comando = new RegistrarEncuentro(dia(2), [1], [2]);
 
     expect(() => {
       comando.ejecutar(grupo, desempate);
-    }).toThrow("alguien de afuera no es participante del grupo");
+    }).toThrow("No hay un participante número 2");
   });
 
-  it("se convierte a JSON con la fecha en formato ISO, los asistentes y los ausentes, y vuelve igual", () => {
-    const comando = new RegistrarEncuentro(dia(2), ["beto", "carla"], ["ana"]);
+  it("se convierte a JSON con la fecha en formato ISO y los números de participante de los asistentes y de los ausentes, y vuelve igual", () => {
+    const comando = new RegistrarEncuentro(dia(2), [2, 3], [1]);
 
     const json = comando.aJson();
 
     expect(json).toEqual({
       tipo: "registrar encuentro",
       fecha: dia(2).toISOString(),
-      asistentes: ["beto", "carla"],
-      ausentes: ["ana"],
+      asistentes: [2, 3],
+      ausentes: [1],
     });
     expect(comandoDesdeJson(json).aJson()).toEqual(json);
   });
@@ -300,7 +289,7 @@ describe("RegistrarEncuentro", () => {
 describe("Pagar", () => {
   it("le paga a la persona su saldo a favor en la fecha indicada", () => {
     const grupo = grupoConAnaInactiva();
-    const comando = new Pagar("beto", dia(4));
+    const comando = new Pagar(2, dia(4));
 
     comando.ejecutar(grupo, desempate);
 
@@ -309,22 +298,22 @@ describe("Pagar", () => {
     expect(pago.fecha()).toEqual(dia(4));
   });
 
-  it("se convierte a JSON con el nombre y la fecha en formato ISO, y vuelve igual", () => {
-    const comando = new Pagar("beto", dia(4));
+  it("se convierte a JSON con el número de participante y la fecha en formato ISO, y vuelve igual", () => {
+    const comando = new Pagar(2, dia(4));
 
     const json = comando.aJson();
 
-    expect(json).toEqual({ tipo: "pagar", nombre: "beto", fecha: dia(4).toISOString() });
+    expect(json).toEqual({ tipo: "pagar", participante: 2, fecha: dia(4).toISOString() });
     expect(comandoDesdeJson(json).aJson()).toEqual(json);
   });
 
   it("no se le puede pagar a quien no es participante del grupo", () => {
     const grupo = grupoConAnaInactiva();
-    const comando = new Pagar("alguien de afuera", dia(4));
+    const comando = new Pagar(3, dia(4));
 
     expect(() => {
       comando.ejecutar(grupo, desempate);
-    }).toThrow("alguien de afuera no es participante del grupo");
+    }).toThrow("No hay un participante número 3");
   });
 });
 
@@ -362,6 +351,12 @@ describe("Comandos en JSON", () => {
       comandoDesdeJson({ tipo: "constructor" });
     }).toThrow('Formato inválido: comando desconocido "constructor"');
   });
+
+  it("no se puede leer un encuentro cuyos asistentes no son números de participante", () => {
+    expect(() => {
+      comandoDesdeJson({ tipo: "registrar encuentro", fecha: dia(2).toISOString(), asistentes: ["ana"], ausentes: [] });
+    }).toThrow('Formato inválido: "asistentes" debe ser una lista de números');
+  });
 });
 
 describe("Descripción de los comandos", () => {
@@ -382,14 +377,14 @@ describe("Descripción de los comandos", () => {
 
   it("cobrar garantía lleva la fecha del cobro y se describe como que se le cobró la garantía a la persona", () => {
     const grupo = grupoCon("ana");
-    const comando = new CobrarGarantia("ana", dia(3));
+    const comando = new CobrarGarantia(1, dia(3));
 
     expect(comando.fecha()).toEqual(dia(3));
     expect(comando.describir(grupo)).toBe("Se cobró la garantía a ana");
   });
 
   it("registrar encuentro lleva la fecha del encuentro y se describe como un encuentro con cuántos vinieron de los posibles asistentes", () => {
-    const comando = new RegistrarEncuentro(dia(2), ["beto", "carla", "dani"], ["ana"]);
+    const comando = new RegistrarEncuentro(dia(2), [2, 3, 4], [1]);
 
     expect(comando.fecha()).toEqual(dia(2));
     expect(comando.describir()).toBe("Encuentro con 3/4 presentes");
@@ -397,7 +392,7 @@ describe("Descripción de los comandos", () => {
 
   it("pagar lleva la fecha del pago y se describe como que se le pagó su saldo a favor a la persona", () => {
     const grupo = grupoCon("beto");
-    const comando = new Pagar("beto", dia(4));
+    const comando = new Pagar(1, dia(4));
 
     expect(comando.fecha()).toEqual(dia(4));
     expect(comando.describir(grupo)).toBe("Se le pagó su saldo a favor a beto");
@@ -405,11 +400,11 @@ describe("Descripción de los comandos", () => {
 
   it("no se puede describir un comando sobre alguien que no es participante del grupo", () => {
     const grupo = grupoCon("beto");
-    const comando = new Pagar("ana", dia(4));
+    const comando = new Pagar(2, dia(4));
 
     expect(() => {
       comando.describir(grupo);
-    }).toThrow("ana no es participante del grupo");
+    }).toThrow("No hay un participante número 2");
   });
 
   it("cambiar reglas lleva la fecha desde la que rigen las nuevas reglas y se describe como que se cambiaron las reglas, sin más datos", () => {

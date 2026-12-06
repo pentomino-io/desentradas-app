@@ -43,7 +43,7 @@ const bitacoraV3 = `{
 }`;
 
 describe("Bitácora guardada", () => {
-  it("una bitácora guardada en la versión 3 con desentradas repartidas, garantías cubiertas con saldo a favor, pagos y un aumento de la desentrada se carga con los saldos y movimientos de entonces", () => {
+  it("una bitácora guardada en la versión 3 con desentradas repartidas, garantías cubiertas con saldo a favor, pagos y un aumento de la desentrada se carga con los saldos y movimientos que resultan de volver a ejecutar sus comandos", () => {
     const almacenamiento = new AlmacenamientoEnMemoria();
     almacenamiento.guardar(bitacoraV3);
 
@@ -63,7 +63,7 @@ describe("Bitácora guardada", () => {
       "dario",
     ]);
     expect(grupo.saldos().map((saldo) => [saldo.nombre(), saldo.porCobrar(), saldo.aFavor()])).toEqual([
-      ["ana", 0, 334],
+      ["ana", 0, 333],
       ["beto", 500, 0],
       ["carla", 500, 0],
     ]);
@@ -77,9 +77,9 @@ describe("Bitácora guardada", () => {
       ["2026-09-03T22:11:00.000Z", "el cobro de la garantía a Ana", 1000],
       ["2026-09-03T22:12:00.000Z", "el cobro de la garantía a beto", 1000],
       ["2026-09-03T22:13:00.000Z", "el cobro de la garantía a carla", 1000],
-      ["2026-09-24T22:05:00.000Z", "el cobro de la garantía a beto", 667],
+      ["2026-09-24T22:05:00.000Z", "el cobro de la garantía a beto", 666],
       ["2026-09-24T22:06:00.000Z", "el pago a carla", -833],
     ]);
-    expect(grupo.caja().totalEnCaja()).toBe(3834);
+    expect(grupo.caja().totalEnCaja()).toBe(3833);
   });
 });

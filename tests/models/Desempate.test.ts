@@ -3,9 +3,13 @@ import { DesempateAlfabetico, DesempateAleatorioReproducible } from "../../src/m
 import type { Participante } from "../../src/models/Participante.ts";
 import { desentrada, participanteLlamado } from "./factories.ts";
 
-const participantes = ["carla", "ana", "beto", "dario", "elena", "fabio"].map(participanteLlamado);
+const participantes = ["carla", "ana", "beto", "dario", "elena", "fabio"].map((nombre, indice) =>
+  participanteLlamado(nombre, indice + 1),
+);
 
 const nombresDe = (ordenados: readonly Participante[]) => ordenados.map((participante) => participante.nombre());
+
+const numerosDe = (ordenados: readonly Participante[]) => ordenados.map((participante) => participante.numero());
 
 describe("DesempateAlfabetico", () => {
   it("ordena a los participantes alfabéticamente por nombre", () => {
@@ -46,10 +50,24 @@ describe("DesempateAleatorioReproducible", () => {
     const porMil = desempate.ordenar(participantes, desentrada({ monto: 1000 }));
     const porQuinientos = desempate.ordenar(participantes, desentrada({ monto: 500 }));
     const otroEncuentro = desempate.ordenar(participantes, desentrada({ numero: 4 }));
-    const otraPersona = desempate.ordenar(participantes, desentrada({ persona: participanteLlamado("beto") }));
+    const otraPersona = desempate.ordenar(participantes, desentrada({ persona: participanteLlamado("beto", 2) }));
 
     expect(nombresDe(porQuinientos)).not.toEqual(nombresDe(porMil));
     expect(nombresDe(otroEncuentro)).not.toEqual(nombresDe(porMil));
     expect(nombresDe(otraPersona)).not.toEqual(nombresDe(porMil));
+  });
+
+  it("ordena según los números de los participantes, no según sus nombres", () => {
+    const renombrados = participantes.map((participante) =>
+      participanteLlamado(`otro ${participante.nombre()}`, participante.numero()),
+    );
+
+    const orden = desempate.ordenar(participantes, desentrada({ persona: participanteLlamado("ana", 7) }));
+    const ordenDeLosRenombrados = desempate.ordenar(
+      renombrados,
+      desentrada({ persona: participanteLlamado("otra ana", 7) }),
+    );
+
+    expect(numerosDe(ordenDeLosRenombrados)).toEqual(numerosDe(orden));
   });
 });

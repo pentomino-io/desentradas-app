@@ -3,19 +3,19 @@ import type { Asistencia } from "../Comando.ts";
 import type { ComandoJson } from "../json/ComandoJson.ts";
 import { Encuentro } from "../../models/Encuentro.ts";
 import type { Grupo } from "../../models/Grupo.ts";
-import { fecha, type Objeto, textos } from "../json/Campos.ts";
+import { fecha, numeros, type Objeto } from "../json/Campos.ts";
 import { ComandoSobreElGrupo } from "./ComandoSobreElGrupo.ts";
 
 export class RegistrarEncuentro extends ComandoSobreElGrupo {
   private _fecha: Date;
-  private _asistentes: readonly string[];
-  private _ausentes: readonly string[];
+  private _asistentes: readonly number[];
+  private _ausentes: readonly number[];
 
   static desdeJson(campos: Objeto): RegistrarEncuentro {
-    return new RegistrarEncuentro(fecha(campos, "fecha"), textos(campos, "asistentes"), textos(campos, "ausentes"));
+    return new RegistrarEncuentro(fecha(campos, "fecha"), numeros(campos, "asistentes"), numeros(campos, "ausentes"));
   }
 
-  constructor(fecha: Date, asistentes: Iterable<string>, ausentes: Iterable<string>) {
+  constructor(fecha: Date, asistentes: Iterable<number>, ausentes: Iterable<number>) {
     super();
     this._fecha = fecha;
     this._asistentes = [...asistentes];
@@ -45,9 +45,9 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   asistencia(grupo: Grupo): Asistencia {
-    const participantesLlamados = (nombres: readonly string[]) =>
-      nombres.map((nombre) => grupo.participanteLlamado(nombre));
-    return { presentes: participantesLlamados(this._asistentes), ausentes: participantesLlamados(this._ausentes) };
+    const participantesNumero = (numeros: readonly number[]) =>
+      numeros.map((numero) => grupo.participanteNumero(numero));
+    return { presentes: participantesNumero(this._asistentes), ausentes: participantesNumero(this._ausentes) };
   }
 
   aJson(): ComandoJson {

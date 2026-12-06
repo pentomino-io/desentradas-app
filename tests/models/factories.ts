@@ -25,7 +25,7 @@ export const reglas = ({
   desentrada?: number;
 } = {}) => new Reglas(rigeDesde, toleranciaDeFaltas, desentrada);
 
-export const participanteLlamado = (nombre: string) => new Participante(1, nombre, dia(1));
+export const participanteLlamado = (nombre: string, numero = 1) => new Participante(numero, nombre, dia(1));
 
 export const nuevoParticipante = (garantia = 1000) => {
   const participante = new Participante(1, "ana", dia(1));

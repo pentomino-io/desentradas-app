@@ -1308,7 +1308,7 @@ describe("VistaPrincipal", () => {
       },
       {
         caso: "más nueva de la app",
-        version: 4,
+        version: 5,
         explicacion:
           "Esta copia de seguridad es de una versión más nueva de la app. Recargá la página para actualizarla e intentá de nuevo.",
       },

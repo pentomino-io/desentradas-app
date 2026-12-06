@@ -3,12 +3,12 @@ import type { Participante } from "../../models/Participante.ts";
 import { ComandoSobreElGrupo } from "./ComandoSobreElGrupo.ts";
 
 export abstract class ComandoSobreUnaPersona extends ComandoSobreElGrupo {
-  protected _nombre: string;
+  protected _numeroDeParticipante: number;
   protected _fecha: Date;
 
-  constructor(nombre: string, fecha: Date) {
+  constructor(numeroDeParticipante: number, fecha: Date) {
     super();
-    this._nombre = nombre.trim();
+    this._numeroDeParticipante = numeroDeParticipante;
     this._fecha = fecha;
   }
 
@@ -17,6 +17,6 @@ export abstract class ComandoSobreUnaPersona extends ComandoSobreElGrupo {
   }
 
   protected _participanteEn(grupo: Grupo): Participante {
-    return grupo.participanteLlamado(this._nombre);
+    return grupo.participanteNumero(this._numeroDeParticipante);
   }
 }

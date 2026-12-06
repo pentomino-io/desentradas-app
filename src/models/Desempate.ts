@@ -15,13 +15,13 @@ export class DesempateAlfabetico implements Desempate {
 export class DesempateAleatorioReproducible implements Desempate {
   ordenar(participantes: Iterable<Participante>, desentrada: Desentrada): Participante[] {
     const datos = this._datosDe(desentrada);
-    const puntajeDe = (participante: Participante) => cyrb53(`${datos}|${participante.nombre()}`);
+    const puntajeDe = (participante: Participante) => cyrb53(`${datos}|${participante.numero()}`);
     return [...participantes].sort((uno, otro) => puntajeDe(uno) - puntajeDe(otro));
   }
 
   private _datosDe(desentrada: Desentrada): string {
     const encuentroFaltado = desentrada.encuentroFaltado();
-    return [desentrada.persona().nombre(), encuentroFaltado.fecha().getTime(), desentrada.monto()].join("|");
+    return [desentrada.persona().numero(), encuentroFaltado.fecha().getTime(), desentrada.monto()].join("|");
   }
 }
 

@@ -14,8 +14,8 @@ import type { Participante } from "../models/Participante.ts";
 import type { Reglas } from "../models/Reglas.ts";
 import { json } from "./json/Campos.ts";
 
-const nombresDe = (participantes: Iterable<Participante>): string[] =>
-  [...participantes].map((participante) => participante.nombre());
+const numerosDe = (participantes: Iterable<Participante>): number[] =>
+  [...participantes].map((participante) => participante.numero());
 
 export class Aplicacion {
   private _almacenamiento: Almacenamiento;
@@ -88,11 +88,11 @@ export class Aplicacion {
   }
 
   cobrarGarantia(participante: Participante, fecha: Date): void {
-    this._ejecutar(new CobrarGarantia(participante.nombre(), fecha));
+    this._ejecutar(new CobrarGarantia(participante.numero(), fecha));
   }
 
   registrarEncuentro(fecha: Date, asistentes: Iterable<Participante>, ausentes: Iterable<Participante>): void {
-    this._ejecutar(new RegistrarEncuentro(fecha, nombresDe(asistentes), nombresDe(ausentes)));
+    this._ejecutar(new RegistrarEncuentro(fecha, numerosDe(asistentes), numerosDe(ausentes)));
   }
 
   cobrarGarantiaAAsistente(participante: Participante, fecha: Date): void {
@@ -115,7 +115,7 @@ export class Aplicacion {
   }
 
   pagar(participante: Participante, fecha: Date): void {
-    this._ejecutar(new Pagar(participante.nombre(), fecha));
+    this._ejecutar(new Pagar(participante.numero(), fecha));
   }
 
   cambiarReglas(reglas: Reglas): void {

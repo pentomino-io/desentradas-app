@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Encuentro } from "../../src/models/Encuentro.ts";
 import { dia, participanteLlamado } from "./factories.ts";
 
-const [ana, beto, carla] = ["ana", "beto", "carla"].map(participanteLlamado);
+const [ana, beto, carla] = ["ana", "beto", "carla"].map((nombre) => participanteLlamado(nombre));
 
 describe("Encuentro", () => {
   it("no puede haber un encuentro sin asistentes", () => {

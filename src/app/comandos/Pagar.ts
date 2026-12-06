@@ -1,11 +1,11 @@
 import type { ComandoJson } from "../json/ComandoJson.ts";
 import type { Grupo } from "../../models/Grupo.ts";
-import { fecha, type Objeto, texto } from "../json/Campos.ts";
+import { fecha, numero, type Objeto } from "../json/Campos.ts";
 import { ComandoSobreUnaPersona } from "./ComandoSobreUnaPersona.ts";
 
 export class Pagar extends ComandoSobreUnaPersona {
   static desdeJson(campos: Objeto): Pagar {
-    return new Pagar(texto(campos, "nombre"), fecha(campos, "fecha"));
+    return new Pagar(numero(campos, "participante"), fecha(campos, "fecha"));
   }
 
   protected ejecutarEn(grupo: Grupo): void {
@@ -17,6 +17,6 @@ export class Pagar extends ComandoSobreUnaPersona {
   }
 
   aJson(): ComandoJson {
-    return { tipo: "pagar", nombre: this._nombre, fecha: this._fecha.toISOString() };
+    return { tipo: "pagar", participante: this._numeroDeParticipante, fecha: this._fecha.toISOString() };
   }
 }

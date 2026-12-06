@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Bitacora, VersionAnterior, VersionPosterior } from "../../src/app/Bitacora.ts";
 import { CrearGrupo } from "../../src/app/comandos/CrearGrupo.ts";
 import { Ingresar } from "../../src/app/comandos/Ingresar.ts";
+import { CobrarGarantia } from "../../src/app/comandos/CobrarGarantia.ts";
 import { desempate, dia, reglas } from "../models/factories.ts";
 
 const bitacoraConGrupo = (nombreDelGrupo = "Fútbol de los jueves", reglasIniciales = reglas()) => {
@@ -130,7 +131,7 @@ describe("Bitacora", () => {
       const leida = Bitacora.desdeJson(json, desempate);
 
       expect(json).toEqual({
-        version: 3,
+        version: 4,
         comandos: [new CrearGrupo("Fútbol de los jueves", reglas()).aJson(), ingresar.aJson()],
       });
       expect(leida.grupo().nombre()).toBe("Fútbol de los jueves");
@@ -144,24 +145,54 @@ describe("Bitacora", () => {
       const json = bitacora.aJson();
       const leida = Bitacora.desdeJson(json, desempate);
 
-      expect(json).toEqual({ version: 3, comandos: [] });
+      expect(json).toEqual({ version: 4, comandos: [] });
       expect(leida.tieneGrupo()).toBe(false);
     });
 
-    it("una bitácora de la versión 2 se lee como su equivalente de la versión 3", () => {
-      const reglasDeLaVersion2 = { rigeDesde: dia(1).toISOString(), toleranciaDeFaltas: 2, garantia: 1500 };
-
+    it("una bitácora de la versión 3 se lee como su equivalente de la versión 4", () => {
       const leida = Bitacora.desdeJson(
         {
-          version: 2,
-          comandos: [{ tipo: "crear grupo", nombreDelGrupo: "Fútbol de los jueves", reglas: reglasDeLaVersion2 }],
+          version: 3,
+          comandos: [
+            new CrearGrupo("Fútbol de los jueves", reglas()).aJson(),
+            { tipo: "ingresar", nombre: "ana", fecha: dia(1).toISOString() },
+            { tipo: "cobrar garantía", nombre: "ana", fecha: dia(1).toISOString() },
+          ],
         },
         desempate,
       );
 
       expect(leida.aJson()).toEqual({
-        version: 3,
-        comandos: [new CrearGrupo("Fútbol de los jueves", reglas({ desentrada: 1500 })).aJson()],
+        version: 4,
+        comandos: [
+          new CrearGrupo("Fútbol de los jueves", reglas()).aJson(),
+          new Ingresar("ana", dia(1)).aJson(),
+          new CobrarGarantia(1, dia(1)).aJson(),
+        ],
+      });
+    });
+
+    it("una bitácora de la versión 2 se lee como su equivalente de la versión 4", () => {
+      const reglasDeLaVersion2 = { rigeDesde: dia(1).toISOString(), toleranciaDeFaltas: 2, garantia: 1500 };
+
+      const leida = Bitacora.desdeJson(
+        {
+          version: 2,
+          comandos: [
+            { tipo: "crear grupo", nombreDelGrupo: "Fútbol de los jueves", reglas: reglasDeLaVersion2 },
+            { tipo: "ingresar", nombre: "ana", fecha: dia(1).toISOString() },
+          ],
+        },
+        desempate,
+      );
+
+      expect(leida.aJson()).toEqual({
+        version: 4,
+        comandos: [
+          new CrearGrupo("Fútbol de los jueves", reglas({ desentrada: 1500 })).aJson(),
+          new Ingresar("ana", dia(1)).aJson(),
+          new CobrarGarantia(1, dia(1)).aJson(),
+        ],
       });
     });
 
@@ -173,7 +204,7 @@ describe("Bitacora", () => {
 
     it("no se puede leer una bitácora de una versión posterior", () => {
       expect(() => {
-        Bitacora.desdeJson({ version: 4, comandos: [] }, desempate);
+        Bitacora.desdeJson({ version: 5, comandos: [] }, desempate);
       }).toThrow(VersionPosterior);
     });
 

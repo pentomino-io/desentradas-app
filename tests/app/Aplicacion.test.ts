@@ -108,7 +108,7 @@ describe("Aplicacion", () => {
       const almacenamiento = new AlmacenamientoEnMemoria();
       almacenamiento.guardar(
         JSON.stringify({
-          version: 3,
+          version: 4,
           comandos: [{ tipo: "ingresar", nombre: "ana", fecha: dia(1).toISOString() }],
         }),
       );
@@ -404,7 +404,7 @@ describe("Aplicacion", () => {
 
       aplicacion.cobrarGarantiaAAsistente(ana, dia(5));
 
-      expect(aplicacion.comandos().at(-1)).toEqual(new CobrarGarantia("ana", dia(5)));
+      expect(aplicacion.comandos().at(-1)).toEqual(new CobrarGarantia(ana.numero(), dia(5)));
       expect(ana.estado()).toBe("participando");
       expect(aplicacion.planillaDeAsistencia().asiste(ana)).toBe(true);
     });
@@ -526,7 +526,7 @@ describe("Aplicacion", () => {
       const texto = aplicacion.exportar();
 
       expect(JSON.parse(texto)).toEqual({
-        version: 3,
+        version: 4,
         comandos: [
           { tipo: "crear grupo", nombreDelGrupo: "Fútbol de los jueves", reglas: reglasAJson(reglas()) },
           { tipo: "ingresar", nombre: "ana", fecha: dia(1).toISOString() },
@@ -596,11 +596,11 @@ describe("Aplicacion", () => {
       const aplicacion = aplicacionConGrupo({ bitacora: almacenamiento });
       const exportadoAntes = aplicacion.exportar();
       const invalida = JSON.parse(exportadoAntes);
-      invalida.comandos.push({ tipo: "cobrar garantía", nombre: "ana", fecha: dia(3).toISOString() });
+      invalida.comandos.push({ tipo: "cobrar garantía", participante: 1, fecha: dia(3).toISOString() });
 
       expect(() => {
         aplicacion.importar(JSON.stringify(invalida));
-      }).toThrow("ana no es participante del grupo");
+      }).toThrow("No hay un participante número 1");
       expect(aplicacion.exportar()).toBe(exportadoAntes);
       expect(almacenamiento.leer()).toBe(exportadoAntes);
     });
