@@ -1,5 +1,6 @@
-import type { Grupo } from "../models/Grupo.ts";
+import type { Cobro } from "../models/Cobro.ts";
 import type { Participante } from "../models/Participante.ts";
+import type { Situacion } from "../models/estados/Estado.ts";
 import { Dialogo } from "./Dialogo.ts";
 import { crear } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
@@ -7,44 +8,35 @@ import { monto } from "./Formato.ts";
 
 export const tituloDelCobroDeLaGarantiaA = (nombre: string): string => `Cobrar la garantía a ${nombre}`;
 
-const efectivoParaLaGarantiaDe = (grupo: Grupo, participante: Participante): number =>
-  grupo.garantiaPorCobrarA(participante) - grupo.saldoAFavorParaLaGarantiaDe(participante);
+const cobroDeLaGarantia = (cobro: Cobro): string => {
+  const total = monto(cobro.total());
+  if (cobro.loCubreElSaldoAFavor())
+    return `Su saldo a favor cubre la garantía de ${total}. No hay que cobrarle nada en efectivo.`;
 
-const cobroDeLaGarantiaA = (grupo: Grupo, participante: Participante): string => {
-  const porCobrar = grupo.garantiaPorCobrarA(participante);
-  if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante))
-    return `Su saldo a favor cubre la garantía de ${monto(porCobrar)}. No hay que cobrarle nada en efectivo.`;
+  if (cobro.montoDeSaldoAFavor() === 0) return `Hay que cobrarle ${total} de garantía.`;
 
-  const deSaldoAFavor = grupo.saldoAFavorParaLaGarantiaDe(participante);
-  if (deSaldoAFavor === 0) return `Hay que cobrarle ${monto(porCobrar)} de garantía.`;
-
-  const enEfectivo = monto(porCobrar - deSaldoAFavor);
-  return `Hay que cobrarle ${enEfectivo} en efectivo. Los otros ${monto(deSaldoAFavor)} de la garantía de ${monto(porCobrar)} salen de su saldo a favor.`;
+  return `Hay que cobrarle ${monto(cobro.monto())} en efectivo. Los otros ${monto(cobro.montoDeSaldoAFavor())} de la garantía de ${total} salen de su saldo a favor.`;
 };
 
-const avisoDeCompletarLaGarantia = (grupo: Grupo, participante: Participante): string => {
-  const porCobrar = grupo.garantiaPorCobrarA(participante);
-  const deSaldoAFavor = grupo.saldoAFavorParaLaGarantiaDe(participante);
-  const completar = `completar la garantía de ${monto(grupo.reglas().desentrada())}`;
-  if (deSaldoAFavor === 0) return `Hay que cobrarle ${monto(porCobrar)} para ${completar}.`;
+const avisoDeCompletarLaGarantia = (cobro: Cobro, desentrada: number): string => {
+  const total = monto(cobro.total());
+  const completar = `completar la garantía de ${monto(desentrada)}`;
+  if (cobro.montoDeSaldoAFavor() === 0) return `Hay que cobrarle ${total} para ${completar}.`;
 
-  const faltante = `Le faltan ${monto(porCobrar)} para ${completar}.`;
-  if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante))
+  const faltante = `Le faltan ${total} para ${completar}.`;
+  if (cobro.loCubreElSaldoAFavor())
     return `${faltante} Su saldo a favor lo cubre, así que no hay que cobrarle nada en efectivo.`;
 
-  const enEfectivo = monto(porCobrar - deSaldoAFavor);
-  return `${faltante} Hay que cobrarle ${enEfectivo} en efectivo. Los otros ${monto(deSaldoAFavor)} salen de su saldo a favor.`;
+  return `${faltante} Hay que cobrarle ${monto(cobro.monto())} en efectivo. Los otros ${monto(cobro.montoDeSaldoAFavor())} salen de su saldo a favor.`;
 };
 
-const avisoDeCobro = (grupo: Grupo, participante: Participante): string =>
-  grupo.situacionDe(participante) === "inactivo"
-    ? cobroDeLaGarantiaA(grupo, participante)
-    : avisoDeCompletarLaGarantia(grupo, participante);
+const avisoDeCobro = (cobro: Cobro, situacion: Situacion, desentrada: number): string =>
+  situacion === "inactivo" ? cobroDeLaGarantia(cobro) : avisoDeCompletarLaGarantia(cobro, desentrada);
 
-const registroDelCobroA = (grupo: Grupo, participante: Participante): string => {
-  if (grupo.suSaldoAFavorCubreLaGarantiaDe(participante)) return "Marcar como cobrado (desde saldo a favor)";
+const registroDelCobro = (cobro: Cobro): string => {
+  if (cobro.loCubreElSaldoAFavor()) return "Marcar como cobrado (desde saldo a favor)";
 
-  return `Marcar como cobrado (${monto(efectivoParaLaGarantiaDe(grupo, participante))})`;
+  return `Marcar como cobrado (${monto(cobro.monto())})`;
 };
 
 export class DialogoDeCobroDeGarantia extends Dialogo {
@@ -56,8 +48,10 @@ export class DialogoDeCobroDeGarantia extends Dialogo {
     titulo: string,
     cobrar = () => entorno.aplicacion().cobrarGarantia(participante, entorno.ahora()),
   ) {
-    const aviso = crear("p", {}, avisoDeCobro(entorno.grupo(), participante));
-    super(entorno, titulo, [aviso], registroDelCobroA(entorno.grupo(), participante), cobrar);
+    const grupo = entorno.grupo();
+    const cobro = grupo.cobroDeGarantiaA(participante, entorno.ahora());
+    const aviso = crear("p", {}, avisoDeCobro(cobro, grupo.situacionDe(participante), grupo.reglas().desentrada()));
+    super(entorno, titulo, [aviso], registroDelCobro(cobro), cobrar);
     this._aviso = aviso;
   }
 

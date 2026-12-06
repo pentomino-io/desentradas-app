@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { TransicionInvalida } from "../../src/models/estados/TransicionInvalida.ts";
 import type { CambioDeGarantia } from "../../src/models/CambioDeGarantia.ts";
 import { Grupo } from "../../src/models/Grupo.ts";
 import type { Saldo } from "../../src/models/Saldo.ts";
@@ -418,13 +417,39 @@ describe("Grupo", () => {
       expect(movimientosDe(grupo).filter(([, persona]) => persona === "ana")).toEqual([[dia(1), "ana", 1000]]);
     });
 
-    it("el saldo a favor cubre la garantía por cobrar sólo si alcanza para toda; no hay nada que cubrir a quien la tiene completa", () => {
-      const { grupo, ana, beto, carla } = grupoConAnaInactivaConSaldoAFavor(); // ana tiene $ 500 a favor, beto $ 1.500, carla nada
+    it("el cobro de la garantía que se le haría a alguien tiene el total, la parte que sale de su saldo a favor y la que se cobra en efectivo, sin registrarse", () => {
+      const { grupo, ana } = grupoConAnaInactivaConSaldoAFavor(); // ana tiene $ 500 a favor
+      const movimientosAntes = movimientosDe(grupo);
+
+      const cobro = grupo.cobroDeGarantiaA(ana, dia(4));
+
+      expect(cobro.persona()).toBe(ana);
+      expect(cobro.fecha()).toEqual(dia(4));
+      expect(cobro.total()).toBe(1000);
+      expect(cobro.montoDeSaldoAFavor()).toBe(500);
+      expect(cobro.monto()).toBe(500);
+      expect(ana.estado()).toBe("inactivo");
+      expect(grupo.caja().saldoAFavorDe(ana)).toBe(500);
+      expect(movimientosDe(grupo)).toEqual(movimientosAntes);
+    });
+
+    it("el cobro de la garantía que se le haría a quien tiene saldo a favor que alcanza para toda lo cubre su saldo a favor", () => {
+      const { grupo, ana } = grupoConAnaInactivaConSaldoAFavor(); // ana tiene $ 500 a favor
       grupo.cambiarReglas(reglas({ rigeDesde: dia(4), desentrada: 400 }));
 
-      const cubiertas = [ana, beto, carla].map((participante) => grupo.suSaldoAFavorCubreLaGarantiaDe(participante));
+      const cobro = grupo.cobroDeGarantiaA(ana, dia(5));
 
-      expect(cubiertas).toEqual([true, false, false]);
+      expect(cobro.total()).toBe(400);
+      expect(cobro.loCubreElSaldoAFavor()).toBe(true);
+    });
+
+    it("el cobro de la garantía que se le haría a quien no tiene saldo a favor es todo en efectivo", () => {
+      const { grupo, ana } = grupoConAnaInactiva();
+
+      const cobro = grupo.cobroDeGarantiaA(ana, dia(3));
+
+      expect(cobro.montoDeSaldoAFavor()).toBe(0);
+      expect(cobro.monto()).toBe(1000);
     });
 
     it("la garantía por cobrar es lo que falta para llegar a la desentrada vigente: toda para un inactivo, la diferencia para quien la tiene incompleta, nada para quien la tiene completa", () => {
@@ -449,7 +474,7 @@ describe("Grupo", () => {
 
       expect(() => {
         grupo.cobrarGarantia(beto, dia(3));
-      }).toThrow(TransicionInvalida);
+      }).toThrow("beto ya tiene la garantía completa");
       expect(grupo.caja().movimientos()).toHaveLength(2);
     });
 

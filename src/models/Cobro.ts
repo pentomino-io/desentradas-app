@@ -3,19 +3,19 @@ import type { Participante } from "./Participante.ts";
 
 export class Cobro implements Movimiento {
   private _persona: Participante;
-  private _monto: number;
+  private _total: number;
   private _fecha: Date;
   private _deSaldoAFavor: number;
 
-  static deGarantia(persona: Participante, monto: number, fecha: Date, deSaldoAFavor: number): Cobro {
-    return new Cobro(persona, monto, fecha, deSaldoAFavor);
+  static deGarantia(persona: Participante, total: number, fecha: Date, deSaldoAFavor: number): Cobro {
+    return new Cobro(persona, total, fecha, deSaldoAFavor);
   }
 
-  private constructor(persona: Participante, monto: number, fecha: Date, deSaldoAFavor: number) {
-    if (monto <= 0) throw new Error("El monto del cobro debe ser positivo");
+  private constructor(persona: Participante, total: number, fecha: Date, deSaldoAFavor: number) {
+    if (total <= 0) throw new Error("El monto del cobro debe ser positivo");
 
     this._persona = persona;
-    this._monto = monto;
+    this._total = total;
     this._fecha = fecha;
     this._deSaldoAFavor = deSaldoAFavor;
   }
@@ -24,8 +24,12 @@ export class Cobro implements Movimiento {
     return this._persona;
   }
 
+  total(): number {
+    return this._total;
+  }
+
   monto(): number {
-    return this._monto - this._deSaldoAFavor;
+    return this._total - this._deSaldoAFavor;
   }
 
   efectoEnCaja(): number {
@@ -34,6 +38,10 @@ export class Cobro implements Movimiento {
 
   montoDeSaldoAFavor(): number {
     return this._deSaldoAFavor;
+  }
+
+  loCubreElSaldoAFavor(): boolean {
+    return this.monto() === 0;
   }
 
   fecha(): Date {

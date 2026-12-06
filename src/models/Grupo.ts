@@ -68,10 +68,17 @@ export class Grupo {
     this._asertarQueEsParticipante(participante);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El cobro de la garantía", fecha);
 
-    const monto = this.garantiaPorCobrarA(participante);
-    const deSaldoAFavor = this.saldoAFavorParaLaGarantiaDe(participante);
+    const cobro = this.cobroDeGarantiaA(participante, fecha);
     participante.cobrarGarantia(fecha, this._desentradaVigente());
-    this._caja.cobrar(Cobro.deGarantia(participante, monto, fecha, deSaldoAFavor));
+    this._caja.cobrar(cobro);
+  }
+
+  cobroDeGarantiaA(participante: Participante, fecha: Date): Cobro {
+    const total = this.garantiaPorCobrarA(participante);
+    if (total === 0) throw new Error(`${participante.nombre()} ya tiene la garantía completa`);
+
+    const deSaldoAFavor = Math.min(total, this._caja.saldoAFavorDe(participante));
+    return Cobro.deGarantia(participante, total, fecha, deSaldoAFavor);
   }
 
   pagar(participante: Participante, fecha: Date): Pago {
@@ -122,15 +129,6 @@ export class Grupo {
 
   garantiaPorCobrarA(participante: Participante): number {
     return participante.garantiaPorCobrar(this._desentradaVigente());
-  }
-
-  saldoAFavorParaLaGarantiaDe(participante: Participante): number {
-    return Math.min(this.garantiaPorCobrarA(participante), this._caja.saldoAFavorDe(participante));
-  }
-
-  suSaldoAFavorCubreLaGarantiaDe(participante: Participante): boolean {
-    const porCobrar = this.garantiaPorCobrarA(participante);
-    return porCobrar > 0 && this.saldoAFavorParaLaGarantiaDe(participante) === porCobrar;
   }
 
   saldos(): readonly Saldo[] {
