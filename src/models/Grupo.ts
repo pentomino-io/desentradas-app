@@ -59,7 +59,7 @@ export class Grupo {
     if (this.participante(nombreLimpio) !== undefined) throw new Error(`${nombreLimpio} ya está en el grupo`);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El ingreso", fecha);
 
-    const participante = new Participante(nombreLimpio, fecha);
+    const participante = new Participante(this._participantes.length + 1, nombreLimpio, fecha);
     this._participantes.push(participante);
     return participante;
   }
@@ -157,6 +157,13 @@ export class Grupo {
 
   participante(nombre: string): Participante | undefined {
     return this._participantes.find((participante) => participante.nombre() === nombre);
+  }
+
+  participanteNumero(numero: number): Participante {
+    const participante = this._participantes.find((participante) => participante.numero() === numero);
+    if (participante === undefined) throw new Error(`No hay un participante número ${numero}`);
+
+    return participante;
   }
 
   participanteLlamado(nombre: string): Participante {

@@ -335,6 +335,35 @@ describe("Grupo", () => {
       expect(grupo.participante("ana")).toBe(ana);
       expect(grupo.participante("Ana")).toBe(anaConMayuscula);
     });
+
+    it("los participantes se numeran según el orden de ingreso, empezando por 1", () => {
+      const grupo = nuevoGrupo();
+
+      const beto = grupo.ingresar("beto", dia(1));
+      const ana = grupo.ingresar("ana", dia(2));
+      const carla = grupo.ingresar("carla", dia(2));
+
+      expect([beto.numero(), ana.numero(), carla.numero()]).toEqual([1, 2, 3]);
+    });
+
+    it("se encuentra a un participante por su número", () => {
+      const grupo = nuevoGrupo();
+      grupo.ingresar("beto", dia(1));
+      const ana = grupo.ingresar("ana", dia(1));
+
+      const encontrado = grupo.participanteNumero(2);
+
+      expect(encontrado).toBe(ana);
+    });
+
+    it("no hay participante con un número que nadie tiene", () => {
+      const grupo = nuevoGrupo();
+      grupo.ingresar("ana", dia(1));
+
+      expect(() => {
+        grupo.participanteNumero(7);
+      }).toThrow("No hay un participante número 7");
+    });
   });
 
   describe("cobro de garantía", () => {

@@ -5,10 +5,12 @@ import { Inactivo } from "./estados/Inactivo.ts";
 import { Transicion, type Disparador } from "./Transicion.ts";
 
 export class Participante {
+  private _numero: number;
   private _nombre: string;
   private _historial: Transicion[];
 
-  constructor(nombre: string, fechaDeIngreso: Date) {
+  constructor(numero: number, nombre: string, fechaDeIngreso: Date) {
+    this._numero = numero;
     this._nombre = nombre;
     this._historial = [new Transicion(fechaDeIngreso, "ingreso", new Inactivo(0))];
   }
@@ -33,6 +35,10 @@ export class Participante {
 
     this._transicionar("cambio de reglas", fecha, this._estado().bajarGarantia(garantia));
     return excedente;
+  }
+
+  numero(): number {
+    return this._numero;
   }
 
   nombre(): string {

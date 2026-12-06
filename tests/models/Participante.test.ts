@@ -12,7 +12,7 @@ const inactivo = () => {
 describe("Participante", () => {
   describe("ingreso", () => {
     it("al ingresar está inactivo sin faltas ni garantía, y no puede asistir", () => {
-      const ana = new Participante("ana", dia(1));
+      const ana = new Participante(1, "ana", dia(1));
 
       expect(ana.nombre()).toBe("ana");
       expect(ana.estado()).toBe("inactivo");
@@ -22,7 +22,7 @@ describe("Participante", () => {
     });
 
     it("cobrarle la garantía después de ingresar lo deja participando con esa garantía, sin faltas", () => {
-      const ana = new Participante("ana", dia(1));
+      const ana = new Participante(1, "ana", dia(1));
 
       ana.cobrarGarantia(dia(2), 1500);
 
@@ -33,7 +33,7 @@ describe("Participante", () => {
     });
 
     it("quien todavía no faltó ni se le cobró la garantía desde que ingresó está recién ingresado", () => {
-      const ana = new Participante("ana", dia(1));
+      const ana = new Participante(1, "ana", dia(1));
 
       const recien = ana.recienIngresado();
 
@@ -44,7 +44,7 @@ describe("Participante", () => {
       { caso: "faltó", despues: (ana: Participante) => ana.falto(nuevoEncuentro({ numero: 2 })) },
       { caso: "se le cobró la garantía", despues: (ana: Participante) => ana.cobrarGarantia(dia(2), 1000) },
     ])("quien ingresó y después $caso ya no está recién ingresado", ({ despues }) => {
-      const ana = new Participante("ana", dia(1));
+      const ana = new Participante(1, "ana", dia(1));
       despues(ana);
 
       const recien = ana.recienIngresado();
