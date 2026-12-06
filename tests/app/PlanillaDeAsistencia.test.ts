@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AlmacenamientoEnMemoria } from "../../src/app/AlmacenamientoEnMemoria.ts";
 import { PlanillaDeAsistencia } from "../../src/app/PlanillaDeAsistencia.ts";
-import { dia, nuevoGrupo, participanteEn } from "../models/factories.ts";
-
-const grupoCon = (...nombres: string[]) => {
-  const grupo = nuevoGrupo();
-  nombres.forEach((nombre) => grupo.ingresar(nombre, dia(1)));
-  return grupo;
-};
+import { dia, grupoCon, nuevoGrupo, participanteEn } from "../models/factories.ts";
 
 describe("PlanillaDeAsistencia", () => {
   it("una planilla nueva queda guardada con los números de sus asistentes", () => {
@@ -54,6 +48,16 @@ describe("PlanillaDeAsistencia", () => {
     const [asistente] = planilla.asistentes();
 
     expect(asistente).toBe(participanteEn(vigente, "ana"));
+  });
+
+  it("las marcas de quien no es participante del grupo vigente no cuentan entre los asistentes", () => {
+    let vigente = grupoCon("ana", "beto");
+    const planilla = PlanillaDeAsistencia.nueva(new AlmacenamientoEnMemoria(), () => vigente, vigente.participantes());
+    vigente = grupoCon("ana");
+
+    const asistentes = planilla.asistentes();
+
+    expect(asistentes).toEqual([participanteEn(vigente, "ana")]);
   });
 
   it("conservar solo a quienes cumplen un criterio desmarca al resto y deja guardada la planilla", () => {

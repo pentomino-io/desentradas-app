@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DesempateAlfabetico, DesempateAleatorioReproducible } from "../../src/models/Desempate.ts";
 import type { Participante } from "../../src/models/Participante.ts";
-import { desentrada, participanteLlamado } from "./factories.ts";
+import { desentrada, nombresDe, participanteLlamado } from "./factories.ts";
 
 const participantes = ["carla", "ana", "beto", "dario", "elena", "fabio"].map((nombre, indice) =>
   participanteLlamado(nombre, indice + 1),
 );
-
-const nombresDe = (ordenados: readonly Participante[]) => ordenados.map((participante) => participante.nombre());
 
 const numerosDe = (ordenados: readonly Participante[]) => ordenados.map((participante) => participante.numero());
 

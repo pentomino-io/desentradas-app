@@ -28,7 +28,7 @@ export const reglas = ({
 export const participanteLlamado = (nombre: string, numero = 1) => new Participante(numero, nombre, dia(1));
 
 export const nuevoParticipante = (garantia = 1000) => {
-  const participante = new Participante(1, "ana", dia(1));
+  const participante = participanteLlamado("ana");
   participante.cobrarGarantia(dia(1), garantia);
   return participante;
 };
@@ -36,6 +36,12 @@ export const nuevoParticipante = (garantia = 1000) => {
 export const desempate = new DesempateAlfabetico();
 
 export const nuevoGrupo = (reglasIniciales = reglas()) => new Grupo("Fútbol de los jueves", reglasIniciales, desempate);
+
+export const grupoCon = (...nombres: string[]) => {
+  const grupo = nuevoGrupo();
+  nombres.forEach((nombre) => grupo.ingresar(nombre, dia(1)));
+  return grupo;
+};
 
 export const ingresarCobrandoLaGarantia = (grupo: Grupo, nombre: string, fecha: Date) => {
   const participante = grupo.ingresar(nombre, fecha);
@@ -49,6 +55,9 @@ export const participanteEn = (grupo: Grupo, nombre: string) => {
 
   return participante;
 };
+
+export const nombresDe = (participantes: Iterable<Participante>) =>
+  [...participantes].map((participante) => participante.nombre());
 
 export const saldoAFavorDe = (grupo: Grupo, nombre: string) =>
   grupo.caja().saldoAFavorDe(participanteEn(grupo, nombre));

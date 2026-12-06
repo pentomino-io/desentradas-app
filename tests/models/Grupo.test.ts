@@ -752,7 +752,7 @@ describe("Grupo", () => {
   });
 
   describe("saldos", () => {
-    const comoLista = (saldo: Saldo) => [saldo.participante().nombre(), saldo.porCobrar(), saldo.aFavor()];
+    const comoLista = (saldo: Saldo) => [saldo.nombre(), saldo.porCobrar(), saldo.aFavor()];
 
     it("quien tiene saldo a favor figura en los saldos con ese monto, y quien no tiene nada a favor no figura", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));

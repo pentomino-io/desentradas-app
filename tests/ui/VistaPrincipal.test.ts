@@ -8,12 +8,11 @@ import {
   ahora,
   aplicacionConGrupo,
   ingresarCobrandoLaGarantia,
-  nombresDe,
   nuevaAplicacion,
   participanteDe,
   registrarEncuentroEntre,
 } from "../app/factories.ts";
-import { dia, reglas, saldoAFavorDe } from "../models/factories.ts";
+import { dia, nombresDe, reglas, saldoAFavorDe } from "../models/factories.ts";
 
 const explicacionDeLaDesentrada =
   "Se adelanta como garantía la primera vez que se asiste; quien falta la pierde y se reparte entre quienes fueron.";
@@ -779,7 +778,7 @@ describe("VistaPrincipal", () => {
 
       const [, encuentro] = aplicacion.grupo().encuentros();
       expect(encuentro.fecha()).toEqual(ahora());
-      expect([...encuentro.asistentes()].map((asistente) => asistente.nombre())).toEqual(["beto", "carla", "ana"]);
+      expect(nombresDe(encuentro.asistentes())).toEqual(["beto", "carla", "ana"]);
       expect(participanteDe(aplicacion, "dani").estado()).toBe("inactivo");
       expect(almacenamientos.planilla.leer()).toBeUndefined();
       expect(pantallaActual()).toBe("Historial");

@@ -3,8 +3,7 @@ import { Bitacora, VersionAnterior, VersionPosterior } from "../../src/app/Bitac
 import { CrearGrupo } from "../../src/app/comandos/CrearGrupo.ts";
 import { Ingresar } from "../../src/app/comandos/Ingresar.ts";
 import { CobrarGarantia } from "../../src/app/comandos/CobrarGarantia.ts";
-import { desempate, dia, participanteEn, reglas } from "../models/factories.ts";
-import { nombresDe } from "./factories.ts";
+import { desempate, dia, nombresDe, participanteEn, reglas } from "../models/factories.ts";
 
 const bitacoraConGrupo = (nombreDelGrupo = "Fútbol de los jueves", reglasIniciales = reglas()) => {
   const bitacora = new Bitacora(desempate);

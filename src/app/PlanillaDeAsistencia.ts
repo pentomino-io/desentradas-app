@@ -1,7 +1,10 @@
 import type { Almacenamiento } from "./Almacenamiento.ts";
-import { json, lista, numeros, objeto, textos } from "./json/Campos.ts";
+import { json, lista, numeros, objeto } from "./json/Campos.ts";
 import type { Grupo } from "../models/Grupo.ts";
 import type { Participante } from "../models/Participante.ts";
+
+const participantesNumero = (numeros: Iterable<number>, participantes: readonly Participante[]): Participante[] =>
+  [...numeros].flatMap((numero) => participantes.filter((participante) => participante.numero() === numero));
 
 export class PlanillaDeAsistencia {
   private _almacenamiento: Almacenamiento;
@@ -40,8 +43,7 @@ export class PlanillaDeAsistencia {
   }
 
   asistentes(): readonly Participante[] {
-    const grupo = this._grupoVigente();
-    return [...this._asistentes].map((numero) => grupo.participanteNumero(numero));
+    return participantesNumero(this._asistentes, this._grupoVigente().participantes());
   }
 
   asiste(participante: Participante): boolean {
@@ -59,11 +61,10 @@ export class PlanillaDeAsistencia {
   }
 
   conservarSoloA(criterio: (participante: Participante) => boolean): void {
-    const participantes = this._grupoVigente().participantes();
     this._asistentes = new Set(
-      [...this._asistentes].filter((numero) =>
-        participantes.some((participante) => participante.numero() === numero && criterio(participante)),
-      ),
+      this.asistentes()
+        .filter(criterio)
+        .map((participante) => participante.numero()),
     );
     this._guardar();
   }
@@ -74,16 +75,13 @@ export class PlanillaDeAsistencia {
 
   private static _asistentesGuardados(texto: string, participantes: readonly Participante[]): Participante[] {
     const campos = objeto(json(texto), "La planilla de asistencia");
+    const guardados = lista(campos, "asistentes");
     // Una versión anterior guardaba los nombres en vez de los números.
-    if (lista(campos, "asistentes").every((asistente) => typeof asistente === "string")) {
-      return textos(campos, "asistentes").flatMap((nombre) =>
-        participantes.filter((participante) => participante.nombre() === nombre),
-      );
+    if (guardados.every((asistente): asistente is string => typeof asistente === "string")) {
+      return guardados.flatMap((nombre) => participantes.filter((participante) => participante.nombre() === nombre));
     }
 
-    return numeros(campos, "asistentes").flatMap((numero) =>
-      participantes.filter((participante) => participante.numero() === numero),
-    );
+    return participantesNumero(numeros(campos, "asistentes"), participantes);
   }
 
   private _guardar(): void {

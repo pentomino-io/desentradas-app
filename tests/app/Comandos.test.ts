@@ -10,6 +10,7 @@ import { reglasAJson } from "../../src/app/json/ReglasJson.ts";
 import {
   desempate,
   dia,
+  grupoCon,
   ingresarCobrandoLaGarantia,
   nuevoEncuentro,
   nuevoGrupo,
@@ -23,12 +24,6 @@ const grupoConAnaInactiva = () => {
   const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
   const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
   grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana] }));
-  return grupo;
-};
-
-const grupoCon = (...nombres: string[]) => {
-  const grupo = nuevoGrupo();
-  nombres.forEach((nombre) => grupo.ingresar(nombre, dia(1)));
   return grupo;
 };
 
