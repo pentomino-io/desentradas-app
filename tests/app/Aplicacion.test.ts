@@ -276,6 +276,20 @@ describe("Aplicacion", () => {
       expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
 
+    it("un comando que no desmarca a nadie no pisa las marcas que otra pestaña guardó en la planilla", () => {
+      const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
+      const anterior = aplicacionConAnaYBeto(almacenamientos);
+      const planilla = anterior.empezarPlanillaDeAsistencia();
+      const otraPestana = nuevaAplicacion(almacenamientos); // recupera la planilla todavía sin marcas
+      planilla.marcarComoPresente(participanteDe(anterior, "ana"));
+      planilla.marcarComoPresente(participanteDe(anterior, "beto"));
+
+      otraPestana.ingresar("carla", dia(3));
+
+      const aplicacion = nuevaAplicacion(almacenamientos);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["ana", "beto"]);
+    });
+
     it("sin un grupo guardado que se pueda leer, se descarta la planilla de asistencia guardada", () => {
       const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
       const anterior = aplicacionConAnaYBeto(almacenamientos);

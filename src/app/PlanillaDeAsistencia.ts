@@ -61,11 +61,14 @@ export class PlanillaDeAsistencia {
   }
 
   conservarSoloA(criterio: (participante: Participante) => boolean): void {
-    this._asistentes = new Set(
+    const conservados = new Set(
       this.asistentes()
         .filter(criterio)
         .map((participante) => participante.numero()),
     );
+    if (conservados.size === this._asistentes.size) return;
+
+    this._asistentes = conservados;
     this._guardar();
   }
 
