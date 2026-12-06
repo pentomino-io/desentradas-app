@@ -769,7 +769,7 @@ describe("VistaPrincipal", () => {
 
       const [, encuentro] = aplicacion.grupo().encuentros();
       expect(encuentro.fecha()).toEqual(ahora());
-      expect(encuentro.asistentes()).toEqual(new Set(["beto", "carla", "ana"]));
+      expect([...encuentro.asistentes()].map((asistente) => asistente.nombre())).toEqual(["beto", "carla", "ana"]);
       expect(aplicacion.grupo().participante("dani")?.estado()).toBe("inactivo");
       expect(almacenamientos.planilla.leer()).toBeUndefined();
       expect(pantallaActual()).toBe("Historial");

@@ -10,9 +10,9 @@ export const dia = (numero: number) => new Date(`2026-09-${String(numero).padSta
 
 export const nuevoEncuentro = ({
   numero = 1,
-  asistentes = ["otra persona"],
+  asistentes = [participanteLlamado("otra persona")],
   ausentes = [],
-}: { numero?: number; asistentes?: string[]; ausentes?: string[] } = {}) =>
+}: { numero?: number; asistentes?: Participante[]; ausentes?: Participante[] } = {}) =>
   new Encuentro(dia(numero), asistentes, ausentes);
 
 export const reglas = ({
@@ -39,7 +39,7 @@ export const nuevoGrupo = (reglasIniciales = reglas()) => new Grupo("Fútbol de 
 
 export const ingresarCobrandoLaGarantia = (grupo: Grupo, nombre: string, fecha: Date) => {
   const participante = grupo.ingresar(nombre, fecha);
-  grupo.cobrarGarantia(nombre, fecha);
+  grupo.cobrarGarantia(participante, fecha);
   return participante;
 };
 
@@ -49,8 +49,9 @@ export const desentrada = ({
   persona = participanteLlamado("ana"),
   monto = 1000,
   numero = 2,
-}: { persona?: Participante; monto?: number; numero?: number } = {}) =>
-  new Desentrada(persona, monto, nuevoEncuentro({ numero }));
+  asistentes,
+}: { persona?: Participante; monto?: number; numero?: number; asistentes?: Participante[] } = {}) =>
+  new Desentrada(persona, monto, nuevoEncuentro({ numero, asistentes }));
 
 export const nuevoCredito = ({
   acreedor = participanteLlamado("beto"),

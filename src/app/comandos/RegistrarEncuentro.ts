@@ -23,7 +23,11 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    grupo.registrarEncuentro(new Encuentro(this._fecha, this._asistentes, this._ausentes));
+    const participantesLlamados = (nombres: readonly string[]) =>
+      nombres.map((nombre) => grupo.participanteLlamado(nombre));
+    grupo.registrarEncuentro(
+      new Encuentro(this._fecha, participantesLlamados(this._asistentes), participantesLlamados(this._ausentes)),
+    );
   }
 
   fecha(): Date {

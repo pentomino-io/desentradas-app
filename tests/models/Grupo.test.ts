@@ -3,13 +3,21 @@ import { TransicionInvalida } from "../../src/models/estados/TransicionInvalida.
 import type { CambioDeGarantia } from "../../src/models/CambioDeGarantia.ts";
 import { Grupo } from "../../src/models/Grupo.ts";
 import type { Saldo } from "../../src/models/Saldo.ts";
-import { desempate, dia, ingresarCobrandoLaGarantia, nuevoEncuentro, nuevoGrupo, reglas } from "./factories.ts";
+import {
+  desempate,
+  dia,
+  ingresarCobrandoLaGarantia,
+  nuevoEncuentro,
+  nuevoGrupo,
+  participanteLlamado,
+  reglas,
+} from "./factories.ts";
 
 const grupoConAnaInactiva = () => {
   const grupo = nuevoGrupo();
   const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
   const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-  grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"], ausentes: ["ana"] }));
+  grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana] }));
   return { grupo, ana, beto };
 };
 
@@ -25,8 +33,8 @@ const grupoConAnaInactivaConSaldoAFavor = () => {
   const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
   const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
   const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
-  grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["ana", "beto"], ausentes: ["carla"] })); // ana recibe 500
-  grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: ["beto"], ausentes: ["ana"] }));
+  grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [ana, beto], ausentes: [carla] })); // ana recibe 500
+  grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: [beto], ausentes: [ana] }));
   return { grupo, ana, beto, carla };
 };
 
@@ -96,8 +104,8 @@ describe("Grupo", () => {
     it("no se pueden cambiar las reglas en una fecha anterior al último encuentro", () => {
       const reglasIniciales = reglas();
       const grupo = nuevoGrupo(reglasIniciales);
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"] }));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto] }));
 
       expect(() => {
         grupo.cambiarReglas(reglas({ rigeDesde: dia(8) }));
@@ -159,12 +167,12 @@ describe("Grupo", () => {
 
     const grupoConGarantiasDistintas = () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto", "carla"], ausentes: ["ana"] }));
-      grupo.pagar("beto", dia(3));
-      grupo.pagar("carla", dia(3));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto, carla], ausentes: [ana] }));
+      grupo.pagar(beto, dia(3));
+      grupo.pagar(carla, dia(3));
       grupo.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1200 })); // beto y carla deben $ 200
       ingresarCobrandoLaGarantia(grupo, "dani", dia(3));
       return grupo;
@@ -228,6 +236,14 @@ describe("Grupo", () => {
       const grupo = nuevoGrupo();
 
       expect(grupo.participante("ana")).toBeUndefined();
+    });
+
+    it("buscar por su nombre a quien no ingresó da error", () => {
+      const grupo = nuevoGrupo();
+
+      expect(() => {
+        grupo.participanteLlamado("ana");
+      }).toThrow("ana no es participante del grupo");
     });
 
     it("el participante con el mismo nombre es quien ingresó con ese nombre, aunque cambien las mayúsculas o los acentos", () => {
@@ -327,7 +343,7 @@ describe("Grupo", () => {
       grupo.cambiarReglas(reglas({ rigeDesde: dia(2), desentrada: 1500 }));
       const ana = grupo.ingresar("ana", dia(3));
 
-      grupo.cobrarGarantia("ana", dia(4));
+      grupo.cobrarGarantia(ana, dia(4));
 
       expect(ana.estado()).toBe("participando");
       expect(ana.garantia()).toBe(1500);
@@ -339,7 +355,7 @@ describe("Grupo", () => {
       const { grupo, ana } = grupoConAnaInactiva();
       grupo.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 2000 }));
 
-      grupo.cobrarGarantia("ana", dia(4));
+      grupo.cobrarGarantia(ana, dia(4));
 
       expect(ana.estado()).toBe("participando");
       expect(ana.garantia()).toBe(2000);
@@ -351,7 +367,7 @@ describe("Grupo", () => {
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       grupo.cambiarReglas(reglas({ rigeDesde: dia(2), desentrada: 1500 }));
 
-      grupo.cobrarGarantia("ana", dia(3));
+      grupo.cobrarGarantia(ana, dia(3));
 
       expect(ana.garantia()).toBe(1500);
       expect(grupo.puedeAsistir(ana)).toBe(true);
@@ -361,7 +377,7 @@ describe("Grupo", () => {
     it("cobrarle la garantía a un inactivo con saldo a favor usa el saldo para cubrir parte y cobra en efectivo sólo el resto", () => {
       const { grupo, ana } = grupoConAnaInactivaConSaldoAFavor();
 
-      grupo.cobrarGarantia("ana", dia(4));
+      grupo.cobrarGarantia(ana, dia(4));
 
       expect(ana.garantia()).toBe(1000);
       expect(grupo.caja().saldoAFavorDe(ana)).toBe(0);
@@ -372,7 +388,7 @@ describe("Grupo", () => {
       const { grupo, beto } = grupoConAnaInactiva(); // beto tiene $ 1.000 a favor
       grupo.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 2500 }));
 
-      grupo.cobrarGarantia("beto", dia(4));
+      grupo.cobrarGarantia(beto, dia(4));
 
       expect(grupo.puedeAsistir(beto)).toBe(true);
       expect(grupo.caja().saldoAFavorDe(beto)).toBe(0);
@@ -383,7 +399,7 @@ describe("Grupo", () => {
       const { grupo, ana } = grupoConAnaInactivaConSaldoAFavor();
       grupo.cambiarReglas(reglas({ rigeDesde: dia(4), desentrada: 400 }));
 
-      grupo.cobrarGarantia("ana", dia(5));
+      grupo.cobrarGarantia(ana, dia(5));
 
       expect(grupo.puedeAsistir(ana)).toBe(true);
       expect(grupo.caja().saldoAFavorDe(ana)).toBe(100);
@@ -407,27 +423,20 @@ describe("Grupo", () => {
       expect(porCobrar).toEqual([1500, 500, 0]);
     });
 
-    it("el nombre de la persona se toma sin espacios al principio ni al final", () => {
-      const { grupo, ana } = grupoConAnaInactiva();
-
-      grupo.cobrarGarantia("  ana ", dia(4));
-
-      expect(ana.estado()).toBe("participando");
-    });
-
     it("no se le puede cobrar la garantía a quien no es participante del grupo", () => {
       const grupo = nuevoGrupo();
+      const ana = participanteLlamado("ana");
 
       expect(() => {
-        grupo.cobrarGarantia("ana", dia(2));
+        grupo.cobrarGarantia(ana, dia(2));
       }).toThrow("ana no es participante del grupo");
     });
 
     it("no se le puede cobrar la garantía a quien la tiene completa", () => {
-      const { grupo } = grupoConAnaInactiva();
+      const { grupo, beto } = grupoConAnaInactiva();
 
       expect(() => {
-        grupo.cobrarGarantia("beto", dia(3));
+        grupo.cobrarGarantia(beto, dia(3));
       }).toThrow(TransicionInvalida);
       expect(grupo.caja().movimientos()).toHaveLength(2);
     });
@@ -436,7 +445,7 @@ describe("Grupo", () => {
       const { grupo, ana } = grupoConAnaInactiva();
 
       expect(() => {
-        grupo.cobrarGarantia("ana", dia(1));
+        grupo.cobrarGarantia(ana, dia(1));
       }).toThrow("El cobro de la garantía no puede ser anterior al último encuentro");
       expect(ana.estado()).toBe("inactivo");
       expect(grupo.caja().movimientos()).toHaveLength(2);
@@ -447,17 +456,17 @@ describe("Grupo", () => {
       const ana = grupo.ingresar("ana", dia(5));
 
       expect(() => {
-        grupo.cobrarGarantia("ana", dia(4));
+        grupo.cobrarGarantia(ana, dia(4));
       }).toThrow("El cobro de la garantía no puede ser anterior al ingreso de ana");
       expect(ana.estado()).toBe("inactivo");
     });
 
     it("no se puede cobrar la garantía en una fecha anterior al último pago", () => {
-      const { grupo, ana } = grupoConAnaInactiva();
-      grupo.pagar("beto", dia(5));
+      const { grupo, ana, beto } = grupoConAnaInactiva();
+      grupo.pagar(beto, dia(5));
 
       expect(() => {
-        grupo.cobrarGarantia("ana", dia(4));
+        grupo.cobrarGarantia(ana, dia(4));
       }).toThrow("El cobro de la garantía no puede ser anterior al pago a beto");
       expect(ana.estado()).toBe("inactivo");
     });
@@ -468,7 +477,7 @@ describe("Grupo", () => {
       const grupo = nuevoGrupo();
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      const encuentro = nuevoEncuentro({ asistentes: ["ana"], ausentes: ["beto"] });
+      const encuentro = nuevoEncuentro({ asistentes: [ana], ausentes: [beto] });
 
       grupo.registrarEncuentro(encuentro);
 
@@ -479,22 +488,22 @@ describe("Grupo", () => {
 
     it("un encuentro no afecta a los participantes que no figuran ni como asistentes ni como ausentes", () => {
       const grupo = nuevoGrupo();
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
       const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
 
-      grupo.registrarEncuentro(nuevoEncuentro({ asistentes: ["ana"], ausentes: ["beto"] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ asistentes: [ana], ausentes: [beto] }));
 
       expect(carla.historial()).toHaveLength(2);
     });
 
     it("la desentrada de quien falta se reparte entre los asistentes", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
       const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
 
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto", "carla"], ausentes: ["ana"] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto, carla], ausentes: [ana] }));
 
       expect(grupo.caja().saldoAFavorDe(beto)).toBe(500);
       expect(grupo.caja().saldoAFavorDe(carla)).toBe(500);
@@ -506,7 +515,7 @@ describe("Grupo", () => {
       grupo.cambiarReglas(reglas({ rigeDesde: dia(2), desentrada: 2000 }));
       const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(2));
 
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: ["beto"], ausentes: ["ana"] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: [beto], ausentes: [ana] }));
 
       expect(grupo.caja().saldoAFavorDe(beto)).toBe(1000);
       expect(ana.estado()).toBe("inactivo");
@@ -514,9 +523,9 @@ describe("Grupo", () => {
     });
 
     it("quien ya estaba inactivo no pierde nada más al volver a faltar", () => {
-      const { grupo, beto } = grupoConAnaInactiva();
+      const { grupo, ana, beto } = grupoConAnaInactiva();
 
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"], ausentes: ["ana"] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto], ausentes: [ana] }));
 
       expect(grupo.caja().saldoAFavorDe(beto)).toBe(1000);
     });
@@ -524,12 +533,12 @@ describe("Grupo", () => {
     it("no se puede marcar ausente a quien superó la tolerancia de faltas", () => {
       const grupo = nuevoGrupo(reglas({ toleranciaDeFaltas: 1 }));
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"], ausentes: ["ana"] }));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"], ausentes: ["ana"] })); // ana supera la tolerancia
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto], ausentes: [ana] })); // ana supera la tolerancia
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 16, asistentes: ["beto"], ausentes: ["ana"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 16, asistentes: [beto], ausentes: [ana] }));
       }).toThrow("ana no puede faltar");
       expect(ana.faltas()).toBe(2);
       expect(grupo.encuentros()).toHaveLength(2);
@@ -537,32 +546,32 @@ describe("Grupo", () => {
 
     it("quien tiene la garantía incompleta no puede figurar como asistente de un encuentro", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       grupo.cambiarReglas(reglas({ rigeDesde: dia(2), desentrada: 1500 }));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: ["ana"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: [ana] }));
       }).toThrow("ana no puede asistir");
       expect(grupo.encuentros()).toEqual([]);
     });
 
     it("no se puede registrar un encuentro anterior al último registrado", () => {
       const grupo = nuevoGrupo();
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"] }));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto] }));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto] }));
       }).toThrow("El encuentro debe ser posterior al último registrado");
     });
 
     it("no se puede registrar un encuentro en la misma fecha que el último registrado", () => {
       const grupo = nuevoGrupo();
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"] }));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto] }));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto] }));
       }).toThrow("El encuentro debe ser posterior al último registrado");
     });
 
@@ -572,48 +581,48 @@ describe("Grupo", () => {
       grupo.ingresar("ana", dia(5));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: ["beto"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: [beto] }));
       }).toThrow("El encuentro no puede ser anterior al ingreso de ana");
       expect(beto.historial()).toHaveLength(2);
       expect(grupo.encuentros()).toEqual([]);
     });
 
     it("no se puede registrar un encuentro anterior al cobro de una garantía", () => {
-      const { grupo } = grupoConAnaInactiva();
-      grupo.cobrarGarantia("ana", dia(5));
+      const { grupo, ana, beto } = grupoConAnaInactiva();
+      grupo.cobrarGarantia(ana, dia(5));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: ["beto"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: [beto] }));
       }).toThrow("El encuentro no puede ser anterior al cobro de la garantía a ana");
       expect(grupo.encuentros()).toHaveLength(1);
     });
 
     it("no se puede registrar un encuentro anterior al cobro de una garantía cubierta con saldo a favor", () => {
-      const { grupo } = grupoConAnaInactivaConSaldoAFavor();
+      const { grupo, ana, beto } = grupoConAnaInactivaConSaldoAFavor();
       grupo.cambiarReglas(reglas({ rigeDesde: dia(4), desentrada: 400 }));
-      grupo.cobrarGarantia("ana", dia(6));
+      grupo.cobrarGarantia(ana, dia(6));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 5, asistentes: ["beto"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 5, asistentes: [beto] }));
       }).toThrow("El encuentro no puede ser anterior al cobro de la garantía a ana");
       expect(grupo.encuentros()).toHaveLength(2);
     });
 
     it("no se puede registrar un encuentro anterior al último pago", () => {
-      const { grupo } = grupoConAnaInactiva();
-      grupo.pagar("beto", dia(5));
+      const { grupo, beto } = grupoConAnaInactiva();
+      grupo.pagar(beto, dia(5));
 
       expect(() => {
-        grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: ["beto"] }));
+        grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: [beto] }));
       }).toThrow("El encuentro no puede ser anterior al pago a beto");
       expect(grupo.encuentros()).toHaveLength(1);
     });
 
     it("se puede registrar un encuentro en la misma fecha que el último cobro y el último pago", () => {
-      const { grupo, ana } = grupoConAnaInactiva();
-      grupo.cobrarGarantia("ana", dia(9));
-      grupo.pagar("beto", dia(9));
-      const encuentro = nuevoEncuentro({ numero: 9, asistentes: ["ana", "beto"] });
+      const { grupo, ana, beto } = grupoConAnaInactiva();
+      grupo.cobrarGarantia(ana, dia(9));
+      grupo.pagar(beto, dia(9));
+      const encuentro = nuevoEncuentro({ numero: 9, asistentes: [ana, beto] });
 
       grupo.registrarEncuentro(encuentro);
 
@@ -624,7 +633,7 @@ describe("Grupo", () => {
     it("los asistentes a un encuentro deben ser participantes del grupo", () => {
       const grupo = nuevoGrupo();
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      const encuentro = nuevoEncuentro({ asistentes: ["ana", "alguien de afuera"] });
+      const encuentro = nuevoEncuentro({ asistentes: [ana, participanteLlamado("alguien de afuera")] });
 
       expect(() => {
         grupo.registrarEncuentro(encuentro);
@@ -637,7 +646,10 @@ describe("Grupo", () => {
       const grupo = nuevoGrupo();
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      const encuentro = nuevoEncuentro({ asistentes: ["ana"], ausentes: ["beto", "alguien de afuera"] });
+      const encuentro = nuevoEncuentro({
+        asistentes: [ana],
+        ausentes: [beto, participanteLlamado("alguien de afuera")],
+      });
 
       expect(() => {
         grupo.registrarEncuentro(encuentro);
@@ -649,7 +661,7 @@ describe("Grupo", () => {
 
     it("un inactivo no puede figurar como asistente de un encuentro", () => {
       const { grupo, ana, beto } = grupoConAnaInactiva();
-      const encuentro = nuevoEncuentro({ numero: 9, asistentes: ["beto", "ana"] });
+      const encuentro = nuevoEncuentro({ numero: 9, asistentes: [beto, ana] });
 
       expect(() => {
         grupo.registrarEncuentro(encuentro);
@@ -661,10 +673,10 @@ describe("Grupo", () => {
 
     it("quien ingresó el mismo día del encuentro puede faltar a él", () => {
       const grupo = nuevoGrupo();
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(2));
 
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"], ausentes: ["ana"] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana] }));
 
       expect(ana.estado()).toBe("inactivo");
     });
@@ -673,11 +685,11 @@ describe("Grupo", () => {
   describe("posibles asistentes", () => {
     it("son quienes están participando y los inactivos que no superan la tolerancia de faltas", () => {
       const grupo = nuevoGrupo(reglas({ toleranciaDeFaltas: 1 }));
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
       const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"], ausentes: ["ana", "carla"] }));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"], ausentes: ["ana"] })); // ana supera la tolerancia
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana, carla] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto], ausentes: [ana] })); // ana supera la tolerancia
 
       const posibles = grupo.posiblesAsistentes();
 
@@ -703,10 +715,10 @@ describe("Grupo", () => {
     it("quienes ya no participan son los que superaron la tolerancia de faltas", () => {
       const grupo = nuevoGrupo(reglas({ toleranciaDeFaltas: 1 }));
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"], ausentes: ["ana", "carla"] }));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"], ausentes: ["ana"] })); // ana supera la tolerancia
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana, carla] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto], ausentes: [ana] })); // ana supera la tolerancia
 
       const quienesYaNoParticipan = grupo.quienesYaNoParticipan();
 
@@ -717,8 +729,8 @@ describe("Grupo", () => {
       const grupo = nuevoGrupo(reglas({ toleranciaDeFaltas: 1 }));
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto"], ausentes: ["ana"] }));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"], ausentes: ["ana"] })); // ana supera la tolerancia
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto], ausentes: [ana] }));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto], ausentes: [ana] })); // ana supera la tolerancia
       grupo.cambiarReglas(reglas({ rigeDesde: dia(10), toleranciaDeFaltas: 2 }));
 
       const posibles = grupo.posiblesAsistentes();
@@ -732,10 +744,10 @@ describe("Grupo", () => {
 
     it("quien tiene saldo a favor figura en los saldos con ese monto, y quien no tiene nada a favor no figura", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["carla"], ausentes: ["ana", "beto"] }));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [carla], ausentes: [ana, beto] }));
 
       const saldos = grupo.saldos();
 
@@ -774,7 +786,7 @@ describe("Grupo", () => {
     it("pagar deja sin saldo a favor a la persona y queda registrado en la caja", () => {
       const { grupo, beto } = grupoConAnaInactiva();
 
-      const pago = grupo.pagar("beto", dia(4));
+      const pago = grupo.pagar(beto, dia(4));
 
       expect(pago.monto()).toBe(1000);
       expect(grupo.caja().saldoAFavorDe(beto)).toBe(0);
@@ -785,41 +797,41 @@ describe("Grupo", () => {
       const { grupo } = grupoConAnaInactiva();
 
       expect(() => {
-        grupo.pagar("alguien de afuera", dia(4));
+        grupo.pagar(participanteLlamado("alguien de afuera"), dia(4));
       }).toThrow("alguien de afuera no es participante del grupo");
     });
 
     it("no se puede pagar en una fecha anterior al último cobro", () => {
-      const { grupo } = grupoConAnaInactiva();
-      grupo.cobrarGarantia("ana", dia(5));
+      const { grupo, ana, beto } = grupoConAnaInactiva();
+      grupo.cobrarGarantia(ana, dia(5));
 
       expect(() => {
-        grupo.pagar("beto", dia(4));
+        grupo.pagar(beto, dia(4));
       }).toThrow("El pago no puede ser anterior al cobro de la garantía a ana");
       expect(grupo.caja().pagos()).toEqual([]);
     });
 
     it("no se puede pagar en una fecha anterior al último pago", () => {
       const grupo = nuevoGrupo();
-      ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
       const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto", "carla"], ausentes: ["ana"] }));
-      const pagoABeto = grupo.pagar("beto", dia(5));
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: [beto, carla], ausentes: [ana] }));
+      const pagoABeto = grupo.pagar(beto, dia(5));
 
       expect(() => {
-        grupo.pagar("carla", dia(4));
+        grupo.pagar(carla, dia(4));
       }).toThrow("El pago no puede ser anterior al pago a beto");
       expect(grupo.caja().saldoAFavorDe(carla)).toBe(500);
       expect(grupo.caja().pagos()).toEqual([pagoABeto]);
     });
 
     it("no se puede pagar en una fecha anterior al último encuentro", () => {
-      const { grupo } = grupoConAnaInactiva();
-      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"] }));
+      const { grupo, beto } = grupoConAnaInactiva();
+      grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: [beto] }));
 
       expect(() => {
-        grupo.pagar("beto", dia(5));
+        grupo.pagar(beto, dia(5));
       }).toThrow("El pago no puede ser anterior al último encuentro");
       expect(grupo.caja().pagos()).toEqual([]);
     });

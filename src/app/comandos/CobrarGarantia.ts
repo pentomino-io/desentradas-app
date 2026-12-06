@@ -9,7 +9,7 @@ export class CobrarGarantia extends ComandoSobreUnaPersona {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    grupo.cobrarGarantia(this._nombre, this._fecha);
+    grupo.cobrarGarantia(grupo.participanteLlamado(this._nombre), this._fecha);
   }
 
   describir(): string {

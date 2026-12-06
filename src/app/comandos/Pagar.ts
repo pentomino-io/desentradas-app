@@ -9,7 +9,7 @@ export class Pagar extends ComandoSobreUnaPersona {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    grupo.pagar(this._nombre, this._fecha);
+    grupo.pagar(grupo.participanteLlamado(this._nombre), this._fecha);
   }
 
   describir(): string {

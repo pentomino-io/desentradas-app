@@ -358,7 +358,7 @@ describe("Aplicacion", () => {
 
       const [encuentro] = aplicacion.grupo().encuentros();
       expect(encuentro.fecha()).toEqual(dia(3));
-      expect(encuentro.asistentes()).toEqual(new Set(["beto"]));
+      expect([...encuentro.asistentes()].map((asistente) => asistente.nombre())).toEqual(["beto"]);
       expect(aplicacion.tienePlanillaDeAsistencia()).toBe(false);
     });
 

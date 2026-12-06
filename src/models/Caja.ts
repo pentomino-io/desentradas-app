@@ -28,8 +28,8 @@ export class Caja {
     this._creditosPendientes.push(credito);
   }
 
-  repartir(desentrada: Desentrada, asistentes: Iterable<Participante>): void {
-    this._creditosPendientes.push(...this._partesDe(desentrada, asistentes));
+  repartir(desentrada: Desentrada): void {
+    this._creditosPendientes.push(...this._partesDe(desentrada));
   }
 
   pagar(participante: Participante, fecha: Date): Pago {
@@ -86,8 +86,8 @@ export class Caja {
     });
   }
 
-  private _partesDe(desentrada: Desentrada, asistentes: Iterable<Participante>): Credito[] {
-    const ordenados = this._desempate.ordenar(asistentes, desentrada);
+  private _partesDe(desentrada: Desentrada): Credito[] {
+    const ordenados = this._desempate.ordenar(desentrada.encuentroFaltado().asistentes(), desentrada);
     const parte = Math.floor(desentrada.monto() / ordenados.length);
     const sobrante = desentrada.monto() % ordenados.length;
     return ordenados

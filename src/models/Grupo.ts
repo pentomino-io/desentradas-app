@@ -64,8 +64,8 @@ export class Grupo {
     return participante;
   }
 
-  cobrarGarantia(nombre: string, fecha: Date): void {
-    const participante = this._participanteLlamado(nombre.trim());
+  cobrarGarantia(participante: Participante, fecha: Date): void {
+    this._asertarQueEsParticipante(participante);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El cobro de la garantía", fecha);
 
     const monto = this.garantiaPorCobrarA(participante);
@@ -74,8 +74,8 @@ export class Grupo {
     this._caja.cobrar(Cobro.deGarantia(participante, monto, fecha, deSaldoAFavor));
   }
 
-  pagar(nombre: string, fecha: Date): Pago {
-    const participante = this._participanteLlamado(nombre);
+  pagar(participante: Participante, fecha: Date): Pago {
+    this._asertarQueEsParticipante(participante);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El pago", fecha);
 
     return this._caja.pagar(participante, fecha);
@@ -87,11 +87,8 @@ export class Grupo {
     this._asertarQuePuedenAsistir(encuentro);
     this._asertarQuePuedenFaltar(encuentro);
 
-    const asistentes = this._participantesLlamados(encuentro.asistentes());
-    asistentes.forEach((participante) => participante.voy(encuentro));
-    this._participantesLlamados(encuentro.ausentes()).forEach((participante) =>
-      this._caja.repartir(participante.falto(encuentro), asistentes),
-    );
+    encuentro.asistentes().forEach((participante) => participante.voy(encuentro));
+    encuentro.ausentes().forEach((participante) => this._caja.repartir(participante.falto(encuentro)));
     this._encuentros.push(encuentro);
   }
 
@@ -162,6 +159,13 @@ export class Grupo {
     return this._participantes.find((participante) => participante.nombre() === nombre);
   }
 
+  participanteLlamado(nombre: string): Participante {
+    const participante = this.participante(nombre);
+    if (participante === undefined) throw new Error(`${nombre} no es participante del grupo`);
+
+    return participante;
+  }
+
   // Ignora las mayúsculas y los acentos. En español la ñ es otra letra, no una n con acento.
   participanteConElMismoNombreQue(nombre: string): Participante | undefined {
     return this._participantes.find(
@@ -184,33 +188,28 @@ export class Grupo {
     }
   }
 
-  private _participantesLlamados(nombres: Iterable<string>): readonly Participante[] {
-    return [...nombres].map((nombre) => this._participanteLlamado(nombre));
-  }
-
-  private _participanteLlamado(nombre: string): Participante {
-    const participante = this.participante(nombre);
-    if (participante === undefined) throw new Error(`${nombre} no es participante del grupo`);
-
-    return participante;
-  }
-
   private _esPosibleAsistente(participante: Participante): boolean {
     return !this.reglas().superaLaTolerancia(participante.faltas());
   }
 
+  private _asertarQueEsParticipante(participante: Participante): void {
+    if (!this._participantes.includes(participante)) {
+      throw new Error(`${participante.nombre()} no es participante del grupo`);
+    }
+  }
+
   private _asertarQuePuedenAsistir(encuentro: Encuentro): void {
-    for (const nombre of encuentro.asistentes()) {
-      const participante = this._participanteLlamado(nombre);
-      if (!this.puedeAsistir(participante)) throw new Error(`${nombre} no puede asistir`);
+    for (const participante of encuentro.asistentes()) {
+      this._asertarQueEsParticipante(participante);
+      if (!this.puedeAsistir(participante)) throw new Error(`${participante.nombre()} no puede asistir`);
     }
   }
 
   // Quien superó la tolerancia no queda ausente, así sus faltas seguidas no pasan de la tolerancia más una.
   private _asertarQuePuedenFaltar(encuentro: Encuentro): void {
-    for (const nombre of encuentro.ausentes()) {
-      const participante = this._participanteLlamado(nombre);
-      if (!this._esPosibleAsistente(participante)) throw new Error(`${nombre} no puede faltar`);
+    for (const participante of encuentro.ausentes()) {
+      this._asertarQueEsParticipante(participante);
+      if (!this._esPosibleAsistente(participante)) throw new Error(`${participante.nombre()} no puede faltar`);
     }
   }
 

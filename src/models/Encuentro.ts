@@ -1,9 +1,11 @@
+import type { Participante } from "./Participante.ts";
+
 export class Encuentro {
   private _fecha: Date;
-  private _asistentes: Set<string>;
-  private _ausentes: Set<string>;
+  private _asistentes: Set<Participante>;
+  private _ausentes: Set<Participante>;
 
-  constructor(fecha: Date, asistentes: Iterable<string>, ausentes: Iterable<string>) {
+  constructor(fecha: Date, asistentes: Iterable<Participante>, ausentes: Iterable<Participante>) {
     const presentes = new Set(asistentes);
     const faltantes = new Set(ausentes);
     if (presentes.size === 0) throw new Error("Un encuentro debe tener al menos un asistente");
@@ -18,16 +20,21 @@ export class Encuentro {
     return this._fecha;
   }
 
-  asistentes(): ReadonlySet<string> {
+  asistentes(): ReadonlySet<Participante> {
     return this._asistentes;
   }
 
-  ausentes(): ReadonlySet<string> {
+  ausentes(): ReadonlySet<Participante> {
     return this._ausentes;
   }
 
-  private _asertarQueNadieFiguraComoAsistenteYAusente(presentes: Set<string>, faltantes: Set<string>): void {
-    const repetido = [...faltantes].find((nombre) => presentes.has(nombre));
-    if (repetido !== undefined) throw new Error(`${repetido} no puede figurar a la vez como asistente y como ausente`);
+  private _asertarQueNadieFiguraComoAsistenteYAusente(
+    presentes: Set<Participante>,
+    faltantes: Set<Participante>,
+  ): void {
+    const repetido = [...faltantes].find((participante) => presentes.has(participante));
+    if (repetido !== undefined) {
+      throw new Error(`${repetido.nombre()} no puede figurar a la vez como asistente y como ausente`);
+    }
   }
 }
