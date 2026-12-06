@@ -29,11 +29,10 @@ export class Aplicacion {
     this._almacenamiento = almacenamiento;
     this._desempate = desempate;
     this._almacenamientoDePlanilla = almacenamientoDePlanilla;
-    this._planillaDeAsistencia = PlanillaDeAsistencia.guardadaEn(almacenamientoDePlanilla, () => this.grupo());
     this._bitacora = new Bitacora(desempate);
     this._porQueNoHayGrupo = undefined;
     this._cargarLaBitacoraGuardada();
-    if (!this.tieneGrupo()) this.descartarPlanillaDeAsistencia();
+    this._planillaDeAsistencia = this._planillaGuardada();
   }
 
   tieneGrupo(): boolean {
@@ -185,6 +184,13 @@ export class Aplicacion {
     } catch (error) {
       this._porQueNoHayGrupo = error instanceof Error ? error : new Error(String(error));
     }
+  }
+
+  private _planillaGuardada(): PlanillaDeAsistencia | undefined {
+    if (this.tieneGrupo()) return PlanillaDeAsistencia.guardadaEn(this._almacenamientoDePlanilla, () => this.grupo());
+
+    this._almacenamientoDePlanilla.borrar();
+    return undefined;
   }
 
   private _bitacoraDesde(texto: string): Bitacora {

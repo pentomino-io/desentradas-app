@@ -10,15 +10,16 @@ const grupoCon = (...nombres: string[]) => {
 };
 
 describe("PlanillaDeAsistencia", () => {
-  it("una planilla nueva queda guardada con los nombres de sus asistentes", () => {
+  it("una planilla nueva queda guardada con los números de sus asistentes", () => {
     const grupo = nuevoGrupo();
-    const ana = grupo.ingresar("ana", dia(1));
+    grupo.ingresar("ana", dia(1));
+    const beto = grupo.ingresar("beto", dia(1));
     const almacenamiento = new AlmacenamientoEnMemoria();
 
-    const planilla = PlanillaDeAsistencia.nueva(almacenamiento, () => grupo, [ana]);
+    const planilla = PlanillaDeAsistencia.nueva(almacenamiento, () => grupo, [beto]);
 
-    expect(planilla.asistentes()).toEqual([ana]);
-    expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: ["ana"] });
+    expect(planilla.asistentes()).toEqual([beto]);
+    expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: [2] });
   });
 
   it("marcar a alguien como presente lo deja entre los asistentes", () => {
@@ -66,7 +67,7 @@ describe("PlanillaDeAsistencia", () => {
     planilla.conservarSoloA((participante) => participante !== beto);
 
     expect(planilla.asistentes()).toEqual([ana, carla]);
-    expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: ["ana", "carla"] });
+    expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: [1, 3] });
   });
 
   it("conservar solo a quienes cumplen un criterio desmarca a quien ya no está en el grupo vigente", () => {
@@ -96,6 +97,38 @@ describe("PlanillaDeAsistencia", () => {
     const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
 
     expect(planilla?.asistentes()).toEqual([ana]);
+  });
+
+  it("las marcas guardadas de quien no es participante del grupo vigente no cuentan", () => {
+    const grupo = grupoCon("ana", "beto");
+    const almacenamiento = new AlmacenamientoEnMemoria();
+    almacenamiento.guardar(JSON.stringify({ asistentes: [3, 1] }));
+
+    const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
+
+    expect(planilla?.asistentes()).toEqual([grupo.participanteLlamado("ana")]);
+    expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: [1] });
+  });
+
+  it("una planilla guardada por una versión anterior, con nombres, se recupera con los participantes de esos nombres y queda guardada con sus números", () => {
+    const grupo = grupoCon("ana", "beto");
+    const almacenamiento = new AlmacenamientoEnMemoria();
+    almacenamiento.guardar(JSON.stringify({ asistentes: ["beto"] }));
+
+    const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
+
+    expect(planilla?.asistentes()).toEqual([grupo.participanteLlamado("beto")]);
+    expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: [2] });
+  });
+
+  it("de una planilla guardada por una versión anterior se descartan los nombres que no son de ningún participante", () => {
+    const grupo = grupoCon("ana", "beto");
+    const almacenamiento = new AlmacenamientoEnMemoria();
+    almacenamiento.guardar(JSON.stringify({ asistentes: ["zoe", "Ana", "ana"] }));
+
+    const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
+
+    expect(planilla?.asistentes()).toEqual([grupo.participanteLlamado("ana")]);
   });
 
   it("una planilla guardada que no se puede leer se ignora y se borra", () => {

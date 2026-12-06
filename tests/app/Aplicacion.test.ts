@@ -350,6 +350,16 @@ describe("Aplicacion", () => {
       expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["ana"]);
     });
 
+    it("una aplicación nueva recupera la planilla de asistencia guardada por una versión anterior, con nombres", () => {
+      const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
+      aplicacionConAnaYBeto(almacenamientos);
+      almacenamientos.planilla.guardar(JSON.stringify({ asistentes: ["beto"] }));
+
+      const aplicacion = nuevaAplicacion(almacenamientos);
+
+      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual([participanteDe(aplicacion, "beto")]);
+    });
+
     it("sin un grupo guardado que se pueda leer, se descarta la planilla de asistencia guardada", () => {
       const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
       const anterior = aplicacionConAnaYBeto(almacenamientos);
