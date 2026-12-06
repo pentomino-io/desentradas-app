@@ -442,6 +442,19 @@ describe("VistaPrincipal", () => {
       expect(aplicacion.grupo().caja().movimientos()).toHaveLength(movimientos);
     });
 
+    it("registrar el nombre de alguien con otras mayúsculas pide otro nombre, diciendo cómo está registrado", async () => {
+      const { aplicacion } = montar(almacenamientosConAnaInactiva());
+      const registrados = nombresDeParticipantes(aplicacion);
+      await navegarA("Participantes");
+      hacerClic("Registrar participante");
+      completar("Nombre", "Beto", dialogoAbierto());
+
+      hacerClic("Guardar", dialogoAbierto());
+
+      expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe("Ya hay alguien con el nombre beto.");
+      expect(nombresDeParticipantes(aplicacion)).toEqual(registrados);
+    });
+
     it("quien tiene la garantía incompleta figura entre quienes participan con ese estado", async () => {
       montar(almacenamientosConGarantiasIncompletas());
 

@@ -29,7 +29,7 @@ export class DialogoDeRegistro {
   }
 
   private _registrar(nombre: string): void {
-    const participante = this._entorno.grupo().participante(nombre);
+    const participante = this._entorno.grupo().participanteConElMismoNombreQue(nombre);
     if (participante !== undefined) throw new Error(this._pedidoPorNombreUsado(participante));
 
     this._entorno.aplicacion().ingresar(nombre, this._entorno.ahora());

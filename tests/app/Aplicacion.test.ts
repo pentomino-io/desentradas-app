@@ -122,6 +122,18 @@ describe("Aplicacion", () => {
       }).toThrow("ana ya está en el grupo");
       expect(almacenamiento.leer()).toBe(guardadoAntes);
     });
+
+    it("lo guardado con dos nombres que solo cambian en mayúsculas se sigue cargando", () => {
+      const almacenamiento = new AlmacenamientoEnMemoria();
+      aplicacionConGrupo({ bitacora: almacenamiento }).ingresar("ana", dia(1));
+      const guardado = JSON.parse(almacenamiento.leer()!);
+      guardado.comandos.push(new Ingresar("Ana", dia(2)).aJson());
+      almacenamiento.guardar(JSON.stringify(guardado));
+
+      const aplicacion = nuevaAplicacion({ bitacora: almacenamiento });
+
+      expect(aplicacion.grupo().participante("Ana")).toBeDefined();
+    });
   });
 
   describe("comandos", () => {
@@ -131,6 +143,15 @@ describe("Aplicacion", () => {
       aplicacion.ingresar("ana", dia(1));
 
       expect(aplicacion.grupo().participante("ana")).toBeDefined();
+    });
+
+    it("no se puede ingresar a alguien con el nombre de un participante escrito con otras mayúsculas o acentos", () => {
+      const aplicacion = aplicacionConGrupo();
+      aplicacion.ingresar("jose", dia(1));
+
+      expect(() => {
+        aplicacion.ingresar("José", dia(2));
+      }).toThrow("jose ya está en el grupo");
     });
 
     it("registrar encuentro lo agrega al grupo y deja inactivos a los ausentes", () => {

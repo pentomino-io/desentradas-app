@@ -226,6 +226,20 @@ describe("Grupo", () => {
       expect(grupo.participante("ana")).toBeUndefined();
     });
 
+    it("el participante con el mismo nombre es quien ingresó con ese nombre, aunque cambien las mayúsculas o los acentos", () => {
+      const grupo = nuevoGrupo();
+      const jose = grupo.ingresar("jose", dia(1));
+
+      expect(grupo.participanteConElMismoNombreQue("JOSÉ")).toBe(jose);
+    });
+
+    it("la ñ no es una n con acento, así que un nombre con ñ en lugar de n es otro nombre", () => {
+      const grupo = nuevoGrupo();
+      grupo.ingresar("nuno", dia(1));
+
+      expect(grupo.participanteConElMismoNombreQue("ñuño")).toBeUndefined();
+    });
+
     it("una persona que ya está en el grupo no puede volver a ingresar", () => {
       const { grupo } = grupoConAnaInactiva();
 
