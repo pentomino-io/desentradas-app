@@ -9,11 +9,11 @@ export class CobrarGarantia extends ComandoSobreUnaPersona {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    grupo.cobrarGarantia(grupo.participanteLlamado(this._nombre), this._fecha);
+    grupo.cobrarGarantia(this._participanteEn(grupo), this._fecha);
   }
 
-  describir(): string {
-    return `Se cobró la garantía a ${this._nombre}`;
+  describir(grupo: Grupo): string {
+    return `Se cobró la garantía a ${this._participanteEn(grupo).nombre()}`;
   }
 
   aJson(): ComandoJson {

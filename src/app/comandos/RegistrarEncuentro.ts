@@ -23,11 +23,8 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    const participantesLlamados = (nombres: readonly string[]) =>
-      nombres.map((nombre) => grupo.participanteLlamado(nombre));
-    grupo.registrarEncuentro(
-      new Encuentro(this._fecha, participantesLlamados(this._asistentes), participantesLlamados(this._ausentes)),
-    );
+    const { presentes, ausentes } = this.asistencia(grupo);
+    grupo.registrarEncuentro(new Encuentro(this._fecha, presentes, ausentes));
   }
 
   fecha(): Date {
@@ -35,8 +32,7 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   alDeshacerse(aplicacion: Aplicacion): void {
-    const grupo = aplicacion.grupo();
-    aplicacion.restaurarPlanillaDeAsistencia(this._asistentes.map((nombre) => grupo.participanteLlamado(nombre)));
+    aplicacion.restaurarPlanillaDeAsistencia(this.asistencia(aplicacion.grupo()).presentes);
   }
 
   describir(): string {
@@ -44,8 +40,14 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
     return `Encuentro con ${presentes}/${presentes + this._ausentes.length} presentes`;
   }
 
-  asistencia(): Asistencia {
-    return { presentes: this._asistentes, ausentes: this._ausentes };
+  esElRegistroDeUnEncuentro(): boolean {
+    return true;
+  }
+
+  asistencia(grupo: Grupo): Asistencia {
+    const participantesLlamados = (nombres: readonly string[]) =>
+      nombres.map((nombre) => grupo.participanteLlamado(nombre));
+    return { presentes: participantesLlamados(this._asistentes), ausentes: participantesLlamados(this._ausentes) };
   }
 
   aJson(): ComandoJson {

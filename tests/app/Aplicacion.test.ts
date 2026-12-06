@@ -384,7 +384,7 @@ describe("Aplicacion", () => {
       aplicacion.registrarEncuentroSegunPlanillaDeAsistencia(dia(3));
 
       const registro = aplicacion.comandos().at(-1) as RegistrarEncuentro;
-      expect(registro.asistencia().ausentes).toEqual(["ana", "carla"]);
+      expect(nombresDe(registro.asistencia(aplicacion.grupo()).ausentes)).toEqual(["ana", "carla"]);
     });
 
     it("un registro de encuentro que el grupo rechaza deja la planilla como estaba", () => {

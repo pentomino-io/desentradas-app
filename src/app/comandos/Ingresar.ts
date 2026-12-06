@@ -12,8 +12,8 @@ export class Ingresar extends ComandoSobreUnaPersona {
     grupo.ingresar(this._nombre, this._fecha);
   }
 
-  describir(): string {
-    return `Ingresó ${this._nombre}`;
+  describir(grupo: Grupo): string {
+    return `Ingresó ${this._participanteEn(grupo).nombre()}`;
   }
 
   aJson(): ComandoJson {

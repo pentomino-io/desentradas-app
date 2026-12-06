@@ -9,11 +9,11 @@ export class Pagar extends ComandoSobreUnaPersona {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    grupo.pagar(grupo.participanteLlamado(this._nombre), this._fecha);
+    grupo.pagar(this._participanteEn(grupo), this._fecha);
   }
 
-  describir(): string {
-    return `Se le pagó su saldo a favor a ${this._nombre}`;
+  describir(grupo: Grupo): string {
+    return `Se le pagó su saldo a favor a ${this._participanteEn(grupo).nombre()}`;
   }
 
   aJson(): ComandoJson {

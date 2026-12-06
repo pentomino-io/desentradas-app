@@ -1,3 +1,5 @@
+import type { Grupo } from "../../models/Grupo.ts";
+import type { Participante } from "../../models/Participante.ts";
 import { ComandoSobreElGrupo } from "./ComandoSobreElGrupo.ts";
 
 export abstract class ComandoSobreUnaPersona extends ComandoSobreElGrupo {
@@ -12,5 +14,9 @@ export abstract class ComandoSobreUnaPersona extends ComandoSobreElGrupo {
 
   fecha(): Date {
     return this._fecha;
+  }
+
+  protected _participanteEn(grupo: Grupo): Participante {
+    return grupo.participanteLlamado(this._nombre);
   }
 }

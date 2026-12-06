@@ -4,7 +4,7 @@ import { Dialogo, mostrarEnDialogo } from "./Dialogo.ts";
 import { alerta, boton, crear, descargar, fila, intentar, tabla } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { Importacion } from "./Importacion.ts";
-import { alfabetico } from "./Orden.ts";
+import { porNombre } from "./Orden.ts";
 
 export class PantallaHistorial {
   private _entorno: Entorno;
@@ -43,11 +43,15 @@ export class PantallaHistorial {
   }
 
   private _filaDe(comando: Comando, esElUltimo: boolean): HTMLTableRowElement {
-    return fila(fechaYHora(comando.fecha()), comando.describir(), this._accionesSobre(comando, esElUltimo));
+    return fila(
+      fechaYHora(comando.fecha()),
+      comando.describir(this._entorno.grupo()),
+      this._accionesSobre(comando, esElUltimo),
+    );
   }
 
   private _accionesSobre(comando: Comando, esElUltimo: boolean): HTMLElement {
-    const asistencia = comando.asistencia();
+    const asistencia = comando.asistencia(this._entorno.grupo());
     return crear(
       "span",
       {},
@@ -60,8 +64,8 @@ export class PantallaHistorial {
   private _verAsistencia(fecha: Date, asistencia: Asistencia): void {
     const presentes = new Set(asistencia.presentes);
     const filas = [...asistencia.presentes, ...asistencia.ausentes]
-      .toSorted(alfabetico)
-      .map((nombre) => fila(nombre, presentes.has(nombre) ? "presente" : "ausente"));
+      .toSorted(porNombre)
+      .map((participante) => fila(participante.nombre(), presentes.has(participante) ? "presente" : "ausente"));
     mostrarEnDialogo(
       this._entorno,
       `Encuentro del ${fechaYHora(fecha)}`,
@@ -71,7 +75,7 @@ export class PantallaHistorial {
   }
 
   private _deshacer(comando: Comando): void {
-    if (comando.asistencia() !== undefined && this._hayMarcasDeAsistencia()) {
+    if (comando.esElRegistroDeUnEncuentro() && this._hayMarcasDeAsistencia()) {
       new Dialogo(
         this._entorno,
         "¿Deshacer el encuentro?",

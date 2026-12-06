@@ -47,6 +47,10 @@ export class CrearGrupo implements Comando {
     return `Se creó el grupo "${this._nombreDelGrupo}"`;
   }
 
+  esElRegistroDeUnEncuentro(): boolean {
+    return false;
+  }
+
   asistencia(): Asistencia | undefined {
     return undefined;
   }

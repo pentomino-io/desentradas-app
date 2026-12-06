@@ -18,9 +18,13 @@ export abstract class ComandoSobreElGrupo implements Comando {
 
   abstract fecha(): Date;
 
-  abstract describir(): string;
+  abstract describir(grupo: Grupo): string;
 
-  asistencia(): Asistencia | undefined {
+  esElRegistroDeUnEncuentro(): boolean {
+    return false;
+  }
+
+  asistencia(_grupo: Grupo): Asistencia | undefined {
     return undefined;
   }
 

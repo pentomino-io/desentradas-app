@@ -25,6 +25,12 @@ const grupoConAnaInactiva = () => {
   return grupo;
 };
 
+const grupoCon = (...nombres: string[]) => {
+  const grupo = nuevoGrupo();
+  nombres.forEach((nombre) => grupo.ingresar(nombre, dia(1)));
+  return grupo;
+};
+
 describe("CrearGrupo", () => {
   it("crea el grupo con su nombre y sus reglas iniciales", () => {
     const reglasIniciales = reglas();
@@ -80,6 +86,14 @@ describe("CrearGrupo", () => {
     expect(asistencia).toBeUndefined();
   });
 
+  it("no es el registro de un encuentro", () => {
+    const comando = new CrearGrupo("Fútbol de los jueves", reglas());
+
+    const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
+
+    expect(esUnEncuentro).toBe(false);
+  });
+
   it("no se puede crear un grupo con el nombre vacío", () => {
     const comando = new CrearGrupo("   ", reglas());
 
@@ -110,11 +124,20 @@ describe("ComandoSobreElGrupo", () => {
   });
 
   it("sólo el registro de un encuentro recuerda una asistencia", () => {
+    const grupo = grupoCon("ana");
     const comando = new Ingresar("ana", dia(1));
 
-    const asistencia = comando.asistencia();
+    const asistencia = comando.asistencia(grupo);
 
     expect(asistencia).toBeUndefined();
+  });
+
+  it("los demás comandos sobre el grupo no son el registro de un encuentro", () => {
+    const comando = new Ingresar("ana", dia(1));
+
+    const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
+
+    expect(esUnEncuentro).toBe(false);
   });
 
   it("no se puede ejecutar antes de crear el grupo", () => {
@@ -149,9 +172,10 @@ describe("Ingresar", () => {
   });
 
   it("recuerda el nombre sin los espacios de los extremos, tanto al describirse como en JSON", () => {
+    const grupo = grupoCon("ana");
     const comando = new Ingresar("  ana ", dia(1));
 
-    const descripcion = comando.describir();
+    const descripcion = comando.describir(grupo);
     const json = comando.aJson();
 
     expect(descripcion).toBe("Ingresó ana");
@@ -189,9 +213,10 @@ describe("CobrarGarantia", () => {
   });
 
   it("recuerda el nombre sin los espacios de los extremos, tanto al describirse como en JSON", () => {
+    const grupo = grupoCon("ana");
     const comando = new CobrarGarantia(" ana  ", dia(3));
 
-    const descripcion = comando.describir();
+    const descripcion = comando.describir(grupo);
     const json = comando.aJson();
 
     expect(descripcion).toBe("Se cobró la garantía a ana");
@@ -215,12 +240,26 @@ describe("RegistrarEncuentro", () => {
     expect(ana.estado()).toBe("inactivo");
   });
 
-  it("recuerda la asistencia: quiénes vinieron y qué posibles asistentes no", () => {
+  it("recuerda la asistencia: quiénes del grupo vinieron y qué posibles asistentes no", () => {
+    const grupo = nuevoGrupo();
+    const ana = grupo.ingresar("ana", dia(1));
+    const beto = grupo.ingresar("beto", dia(1));
+    const carla = grupo.ingresar("carla", dia(1));
     const comando = new RegistrarEncuentro(dia(2), ["beto"], ["ana", "carla"]);
 
-    const asistencia = comando.asistencia();
+    const asistencia = comando.asistencia(grupo);
 
-    expect(asistencia).toEqual({ presentes: ["beto"], ausentes: ["ana", "carla"] });
+    expect(asistencia.presentes).toEqual([beto]);
+    expect(asistencia.ausentes).toEqual([ana, carla]);
+    expect(asistencia.presentes[0]).toBe(beto);
+  });
+
+  it("es el registro de un encuentro", () => {
+    const comando = new RegistrarEncuentro(dia(2), ["beto"], ["ana"]);
+
+    const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
+
+    expect(esUnEncuentro).toBe(true);
   });
 
   it("los asistentes deben ser participantes del grupo", () => {
@@ -334,17 +373,19 @@ describe("Descripción de los comandos", () => {
   });
 
   it("ingresar lleva la fecha de ingreso y se describe como que ingresó la persona", () => {
+    const grupo = grupoCon("ana");
     const comando = new Ingresar("ana", dia(1));
 
     expect(comando.fecha()).toEqual(dia(1));
-    expect(comando.describir()).toBe("Ingresó ana");
+    expect(comando.describir(grupo)).toBe("Ingresó ana");
   });
 
   it("cobrar garantía lleva la fecha del cobro y se describe como que se le cobró la garantía a la persona", () => {
+    const grupo = grupoCon("ana");
     const comando = new CobrarGarantia("ana", dia(3));
 
     expect(comando.fecha()).toEqual(dia(3));
-    expect(comando.describir()).toBe("Se cobró la garantía a ana");
+    expect(comando.describir(grupo)).toBe("Se cobró la garantía a ana");
   });
 
   it("registrar encuentro lleva la fecha del encuentro y se describe como un encuentro con cuántos vinieron de los posibles asistentes", () => {
@@ -355,10 +396,20 @@ describe("Descripción de los comandos", () => {
   });
 
   it("pagar lleva la fecha del pago y se describe como que se le pagó su saldo a favor a la persona", () => {
+    const grupo = grupoCon("beto");
     const comando = new Pagar("beto", dia(4));
 
     expect(comando.fecha()).toEqual(dia(4));
-    expect(comando.describir()).toBe("Se le pagó su saldo a favor a beto");
+    expect(comando.describir(grupo)).toBe("Se le pagó su saldo a favor a beto");
+  });
+
+  it("no se puede describir un comando sobre alguien que no es participante del grupo", () => {
+    const grupo = grupoCon("beto");
+    const comando = new Pagar("ana", dia(4));
+
+    expect(() => {
+      comando.describir(grupo);
+    }).toThrow("ana no es participante del grupo");
   });
 
   it("cambiar reglas lleva la fecha desde la que rigen las nuevas reglas y se describe como que se cambiaron las reglas, sin más datos", () => {
