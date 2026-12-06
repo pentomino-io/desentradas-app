@@ -6,7 +6,7 @@ import { CobrarGarantia } from "../../src/app/comandos/CobrarGarantia.ts";
 import { Ingresar } from "../../src/app/comandos/Ingresar.ts";
 import { RegistrarEncuentro } from "../../src/app/comandos/RegistrarEncuentro.ts";
 import { reglasAJson } from "../../src/app/json/ReglasJson.ts";
-import { dia, reglas } from "../models/factories.ts";
+import { dia, reglas, saldoAFavorDe } from "../models/factories.ts";
 import { type Almacenamientos, aplicacionConGrupo, ingresarCobrandoLaGarantia, nuevaAplicacion } from "./factories.ts";
 
 const aplicacionSinPoderLeerLoGuardado = () => {
@@ -168,7 +168,7 @@ describe("Aplicacion", () => {
 
       aplicacion.pagar("beto", dia(4));
 
-      expect(aplicacion.grupo().caja().saldoAFavorDe("beto")).toBe(0);
+      expect(saldoAFavorDe(aplicacion.grupo(), "beto")).toBe(0);
       expect(aplicacion.grupo().caja().pagos()).toHaveLength(1);
     });
 

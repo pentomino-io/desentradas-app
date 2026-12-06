@@ -1,17 +1,18 @@
 import type { Encuentro } from "./Encuentro.ts";
+import type { Participante } from "./Participante.ts";
 
 export class Desentrada {
-  private _persona: string;
+  private _persona: Participante;
   private _monto: number;
   private _encuentroFaltado: Encuentro;
 
-  constructor(persona: string, monto: number, encuentroFaltado: Encuentro) {
+  constructor(persona: Participante, monto: number, encuentroFaltado: Encuentro) {
     this._persona = persona;
     this._monto = monto;
     this._encuentroFaltado = encuentroFaltado;
   }
 
-  persona(): string {
+  persona(): Participante {
     return this._persona;
   }
 

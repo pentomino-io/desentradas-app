@@ -4,6 +4,7 @@ import type { Desempate } from "./Desempate.ts";
 import type { Desentrada } from "./Desentrada.ts";
 import type { Movimiento } from "./Movimiento.ts";
 import { Pago } from "./Pago.ts";
+import type { Participante } from "./Participante.ts";
 
 export class Caja {
   private _desempate: Desempate;
@@ -27,15 +28,15 @@ export class Caja {
     this._creditosPendientes.push(credito);
   }
 
-  repartir(desentrada: Desentrada): void {
-    this._creditosPendientes.push(...this._partesDe(desentrada));
+  repartir(desentrada: Desentrada, asistentes: Iterable<Participante>): void {
+    this._creditosPendientes.push(...this._partesDe(desentrada, asistentes));
   }
 
-  pagar(nombre: string, fecha: Date): Pago {
-    const creditos = this.creditosPendientesDe(nombre);
-    if (creditos.length === 0) throw new Error(`${nombre} no tiene saldo a favor`);
+  pagar(participante: Participante, fecha: Date): Pago {
+    const creditos = this.creditosPendientesDe(participante);
+    if (creditos.length === 0) throw new Error(`${participante.nombre()} no tiene saldo a favor`);
 
-    this._creditosPendientes = this._creditosPendientes.filter((credito) => credito.acreedor() !== nombre);
+    this._creditosPendientes = this._creditosPendientes.filter((credito) => credito.acreedor() !== participante);
     const pago = new Pago(fecha, creditos);
     this._pagos.push(pago);
     return pago;
@@ -58,12 +59,12 @@ export class Caja {
     return this.movimientos().reduce((total, movimiento) => total + movimiento.efectoEnCaja(), 0);
   }
 
-  creditosPendientesDe(nombre: string): readonly Credito[] {
-    return this._creditosPendientes.filter((credito) => credito.acreedor() === nombre);
+  creditosPendientesDe(participante: Participante): readonly Credito[] {
+    return this._creditosPendientes.filter((credito) => credito.acreedor() === participante);
   }
 
-  saldoAFavorDe(nombre: string): number {
-    return Credito.montoTotalDe(this.creditosPendientesDe(nombre));
+  saldoAFavorDe(participante: Participante): number {
+    return Credito.montoTotalDe(this.creditosPendientesDe(participante));
   }
 
   totalDeSaldosAFavor(): number {
@@ -74,23 +75,23 @@ export class Caja {
     return [...this._cobros, ...this._pagos].sort((uno, otro) => uno.fecha().getTime() - otro.fecha().getTime());
   }
 
-  private _consumirCreditosDe(nombre: string, monto: number): void {
+  private _consumirCreditosDe(participante: Participante, monto: number): void {
     let porConsumir = monto;
     this._creditosPendientes = this._creditosPendientes.flatMap((credito) => {
-      if (credito.acreedor() !== nombre) return [credito];
+      if (credito.acreedor() !== participante) return [credito];
 
       const consumido = Math.min(porConsumir, credito.monto());
       porConsumir -= consumido;
-      return consumido < credito.monto() ? [new Credito(nombre, credito.monto() - consumido)] : [];
+      return consumido < credito.monto() ? [new Credito(participante, credito.monto() - consumido)] : [];
     });
   }
 
-  private _partesDe(desentrada: Desentrada): Credito[] {
-    const asistentes = this._desempate.ordenar(desentrada.encuentroFaltado().asistentes(), desentrada);
-    const parte = Math.floor(desentrada.monto() / asistentes.length);
-    const sobrante = desentrada.monto() % asistentes.length;
-    return asistentes
-      .map((nombre, posicion) => new Credito(nombre, parte + (posicion < sobrante ? 1 : 0)))
+  private _partesDe(desentrada: Desentrada, asistentes: Iterable<Participante>): Credito[] {
+    const ordenados = this._desempate.ordenar(asistentes, desentrada);
+    const parte = Math.floor(desentrada.monto() / ordenados.length);
+    const sobrante = desentrada.monto() % ordenados.length;
+    return ordenados
+      .map((asistente, posicion) => new Credito(asistente, parte + (posicion < sobrante ? 1 : 0)))
       .filter((credito) => credito.monto() > 0);
   }
 }

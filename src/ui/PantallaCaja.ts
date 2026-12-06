@@ -1,5 +1,6 @@
 import { fechaYHora, monto, montoConSigno } from "../app/Formato.ts";
 import type { Movimiento } from "../models/Movimiento.ts";
+import type { Participante } from "../models/Participante.ts";
 import type { Saldo } from "../models/Saldo.ts";
 import { DialogoDePagoDeSaldoAFavor } from "./DialogoDePagoDeSaldoAFavor.ts";
 import { DialogoDeCobroDeGarantia, tituloDelCobroDeLaGarantiaA } from "./DialogoDeCobroDeGarantia.ts";
@@ -54,9 +55,9 @@ export class PantallaCaja {
       crear(
         "span",
         {},
-        saldo.debe() && boton("Cobrar garantía", () => this._abrirCobro(saldo.nombre())),
+        saldo.debe() && boton("Cobrar garantía", () => this._abrirCobro(saldo.participante())),
         saldo.debe() && saldo.tieneAFavor() && " ",
-        saldo.tieneAFavor() && boton("Pagar saldo a favor", () => this._abrirPago(saldo)),
+        saldo.tieneAFavor() && boton("Pagar saldo a favor", () => this._abrirPago(saldo.participante())),
       ),
     );
   }
@@ -72,7 +73,7 @@ export class PantallaCaja {
   }
 
   private _estadoDe(saldo: Saldo): string {
-    return situacionDe(this._entorno.grupo(), this._entorno.grupo().participante(saldo.nombre())!);
+    return situacionDe(this._entorno.grupo(), saldo.participante());
   }
 
   private _tablaDeMovimientos(): HTMLElement | undefined {
@@ -92,17 +93,20 @@ export class PantallaCaja {
   }
 
   private _filaDeMovimiento(movimiento: Movimiento): HTMLTableRowElement {
-    return fila(fechaYHora(movimiento.fecha()), movimiento.persona(), montoConSigno(movimiento.efectoEnCaja()));
+    return fila(
+      fechaYHora(movimiento.fecha()),
+      movimiento.persona().nombre(),
+      montoConSigno(movimiento.efectoEnCaja()),
+    );
   }
 
-  private _abrirCobro(nombre: string): void {
-    const participante = this._entorno.grupo().participante(nombre)!;
-    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(nombre))
+  private _abrirCobro(participante: Participante): void {
+    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(participante.nombre()))
       .conAclaracion("Puede volver a asistir.")
       .abrir();
   }
 
-  private _abrirPago(saldo: Saldo): void {
-    new DialogoDePagoDeSaldoAFavor(this._entorno, saldo.nombre()).abrir();
+  private _abrirPago(participante: Participante): void {
+    new DialogoDePagoDeSaldoAFavor(this._entorno, participante).abrir();
   }
 }

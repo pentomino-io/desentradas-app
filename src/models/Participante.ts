@@ -18,7 +18,7 @@ export class Participante {
   }
 
   falto(encuentro: Encuentro): Desentrada {
-    const desentrada = new Desentrada(this._nombre, this.garantia(), encuentro);
+    const desentrada = new Desentrada(this, this.garantia(), encuentro);
     this._transicionar("falto", encuentro.fecha(), this._estado().falto());
     return desentrada;
   }

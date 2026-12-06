@@ -1,17 +1,23 @@
+import type { Participante } from "./Participante.ts";
+
 // El saldo a favor cubre lo que falta de la garantía recién al cobrarla; hasta entonces, se le puede pagar.
 export class Saldo {
-  private _nombre: string;
+  private _participante: Participante;
   private _porCobrar: number;
   private _aFavor: number;
 
-  constructor(nombre: string, porCobrar: number, aFavor: number) {
-    this._nombre = nombre;
+  constructor(participante: Participante, porCobrar: number, aFavor: number) {
+    this._participante = participante;
     this._porCobrar = porCobrar;
     this._aFavor = aFavor;
   }
 
+  participante(): Participante {
+    return this._participante;
+  }
+
   nombre(): string {
-    return this._nombre;
+    return this._participante.nombre();
   }
 
   porCobrar(): number {

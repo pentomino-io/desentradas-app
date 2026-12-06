@@ -7,7 +7,15 @@ import { Pagar } from "../../src/app/comandos/Pagar.ts";
 import { CambiarReglas } from "../../src/app/comandos/CambiarReglas.ts";
 import { comandoDesdeJson } from "../../src/app/json/ComandoJson.ts";
 import { reglasAJson } from "../../src/app/json/ReglasJson.ts";
-import { desempate, dia, ingresarCobrandoLaGarantia, nuevoEncuentro, nuevoGrupo, reglas } from "../models/factories.ts";
+import {
+  desempate,
+  dia,
+  ingresarCobrandoLaGarantia,
+  nuevoEncuentro,
+  nuevoGrupo,
+  reglas,
+  saldoAFavorDe,
+} from "../models/factories.ts";
 
 const grupoConAnaInactiva = () => {
   const grupo = nuevoGrupo();
@@ -228,7 +236,7 @@ describe("Pagar", () => {
 
     comando.ejecutar(grupo, desempate);
 
-    expect(grupo.caja().saldoAFavorDe("beto")).toBe(0);
+    expect(saldoAFavorDe(grupo, "beto")).toBe(0);
     const [pago] = grupo.caja().pagos();
     expect(pago.fecha()).toEqual(dia(4));
   });

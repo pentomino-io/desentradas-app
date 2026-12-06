@@ -111,8 +111,8 @@ export class PantallaEncuentro {
       return boton("Cobrar garantía y habilitar", () => this._abrirCobro(participante));
     if (!this._planillaDeAsistencia().asiste(nombre)) return false;
 
-    const saldoAFavor = this._entorno.grupo().caja().saldoAFavorDe(nombre);
-    return saldoAFavor > 0 && boton(`Pagarle ${monto(saldoAFavor)}`, () => this._pagar(nombre));
+    const saldoAFavor = this._entorno.grupo().caja().saldoAFavorDe(participante);
+    return saldoAFavor > 0 && boton(`Pagarle ${monto(saldoAFavor)}`, () => this._pagar(participante));
   }
 
   private _hayAsistentes(): boolean {
@@ -143,8 +143,8 @@ export class PantallaEncuentro {
     this._entorno.aplicacion().cobrarGarantiaAAsistente(nombre, this._entorno.ahora());
   }
 
-  private _pagar(nombre: string): void {
-    new DialogoDePagoDeSaldoAFavor(this._entorno, nombre).abrir();
+  private _pagar(participante: Participante): void {
+    new DialogoDePagoDeSaldoAFavor(this._entorno, participante).abrir();
   }
 
   private _abrirIngreso(): void {

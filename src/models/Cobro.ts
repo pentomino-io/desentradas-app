@@ -1,16 +1,17 @@
 import type { Movimiento } from "./Movimiento.ts";
+import type { Participante } from "./Participante.ts";
 
 export class Cobro implements Movimiento {
-  private _persona: string;
+  private _persona: Participante;
   private _monto: number;
   private _fecha: Date;
   private _deSaldoAFavor: number;
 
-  static deGarantia(persona: string, monto: number, fecha: Date, deSaldoAFavor: number): Cobro {
+  static deGarantia(persona: Participante, monto: number, fecha: Date, deSaldoAFavor: number): Cobro {
     return new Cobro(persona, monto, fecha, deSaldoAFavor);
   }
 
-  private constructor(persona: string, monto: number, fecha: Date, deSaldoAFavor: number) {
+  private constructor(persona: Participante, monto: number, fecha: Date, deSaldoAFavor: number) {
     if (monto <= 0) throw new Error("El monto del cobro debe ser positivo");
 
     this._persona = persona;
@@ -19,7 +20,7 @@ export class Cobro implements Movimiento {
     this._deSaldoAFavor = deSaldoAFavor;
   }
 
-  persona(): string {
+  persona(): Participante {
     return this._persona;
   }
 
@@ -40,6 +41,6 @@ export class Cobro implements Movimiento {
   }
 
   describir(): string {
-    return `el cobro de la garantía a ${this._persona}`;
+    return `el cobro de la garantía a ${this._persona.nombre()}`;
   }
 }

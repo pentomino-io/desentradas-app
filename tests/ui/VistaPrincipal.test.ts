@@ -5,7 +5,7 @@ import type { Aplicacion } from "../../src/app/Aplicacion.ts";
 import { fechaYHora } from "../../src/app/Formato.ts";
 import { type NombreDePantalla, VistaPrincipal } from "../../src/ui/VistaPrincipal.ts";
 import { ahora, aplicacionConGrupo, ingresarCobrandoLaGarantia, nuevaAplicacion } from "../app/factories.ts";
-import { dia, reglas } from "../models/factories.ts";
+import { dia, reglas, saldoAFavorDe } from "../models/factories.ts";
 
 const explicacionDeLaDesentrada =
   "Se adelanta como garantía la primera vez que se asiste; quien falta la pierde y se reparte entre quienes fueron.";
@@ -700,7 +700,7 @@ describe("VistaPrincipal", () => {
       expect(nombreDelDialogo()).toBe("Pagarle a beto su saldo a favor");
       confirmarDialogo();
 
-      expect(aplicacion.grupo().caja().saldoAFavorDe("beto")).toBe(0);
+      expect(saldoAFavorDe(aplicacion.grupo(), "beto")).toBe(0);
       const movimientos = desplegable(tituloDeLosMovimientos);
       expect(filasDe(movimientos)).toEqual([
         [fechaYHora(ahora()), "beto", "−$ 334"],
@@ -1019,7 +1019,7 @@ describe("VistaPrincipal", () => {
       expect(textoDe(botonDeConfirmacion())).toBe("Marcar como pagado ($ 334)");
       confirmarDialogo();
 
-      expect(aplicacion.grupo().caja().saldoAFavorDe("beto")).toBe(0);
+      expect(saldoAFavorDe(aplicacion.grupo(), "beto")).toBe(0);
       expect(casillaDeAsistencia("beto").checked).toBe(true);
     });
 

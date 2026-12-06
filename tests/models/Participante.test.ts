@@ -85,7 +85,7 @@ describe("Participante", () => {
 
       const desentrada = ana.falto(encuentro);
 
-      expect(desentrada.persona()).toBe("ana");
+      expect(desentrada.persona()).toBe(ana);
       expect(desentrada.monto()).toBe(1500);
       expect(desentrada.encuentroFaltado()).toBe(encuentro);
       expect(ana.estado()).toBe("inactivo");

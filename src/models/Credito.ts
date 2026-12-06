@@ -1,17 +1,19 @@
+import type { Participante } from "./Participante.ts";
+
 export class Credito {
-  private _acreedor: string;
+  private _acreedor: Participante;
   private _monto: number;
 
   static montoTotalDe(creditos: readonly Credito[]): number {
     return creditos.reduce((total, credito) => total + credito.monto(), 0);
   }
 
-  constructor(acreedor: string, monto: number) {
+  constructor(acreedor: Participante, monto: number) {
     this._acreedor = acreedor;
     this._monto = monto;
   }
 
-  acreedor(): string {
+  acreedor(): Participante {
     return this._acreedor;
   }
 

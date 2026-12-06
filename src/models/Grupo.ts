@@ -71,13 +71,14 @@ export class Grupo {
     const monto = this.garantiaPorCobrarA(participante);
     const deSaldoAFavor = this.saldoAFavorParaLaGarantiaDe(participante);
     participante.cobrarGarantia(fecha, this._desentradaVigente());
-    this._caja.cobrar(Cobro.deGarantia(participante.nombre(), monto, fecha, deSaldoAFavor));
+    this._caja.cobrar(Cobro.deGarantia(participante, monto, fecha, deSaldoAFavor));
   }
 
   pagar(nombre: string, fecha: Date): Pago {
+    const participante = this._participanteLlamado(nombre);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El pago", fecha);
 
-    return this._caja.pagar(nombre, fecha);
+    return this._caja.pagar(participante, fecha);
   }
 
   registrarEncuentro(encuentro: Encuentro): void {
@@ -86,9 +87,10 @@ export class Grupo {
     this._asertarQuePuedenAsistir(encuentro);
     this._asertarQuePuedenFaltar(encuentro);
 
-    this._participantesLlamados(encuentro.asistentes()).forEach((participante) => participante.voy(encuentro));
+    const asistentes = this._participantesLlamados(encuentro.asistentes());
+    asistentes.forEach((participante) => participante.voy(encuentro));
     this._participantesLlamados(encuentro.ausentes()).forEach((participante) =>
-      this._caja.repartir(participante.falto(encuentro)),
+      this._caja.repartir(participante.falto(encuentro), asistentes),
     );
     this._encuentros.push(encuentro);
   }
@@ -126,7 +128,7 @@ export class Grupo {
   }
 
   saldoAFavorParaLaGarantiaDe(participante: Participante): number {
-    return Math.min(this.garantiaPorCobrarA(participante), this._caja.saldoAFavorDe(participante.nombre()));
+    return Math.min(this.garantiaPorCobrarA(participante), this._caja.saldoAFavorDe(participante));
   }
 
   suSaldoAFavorCubreLaGarantiaDe(participante: Participante): boolean {
@@ -138,11 +140,7 @@ export class Grupo {
     return this._participantes
       .map(
         (participante) =>
-          new Saldo(
-            participante.nombre(),
-            this._faltanteDeGarantiaDe(participante),
-            this._caja.saldoAFavorDe(participante.nombre()),
-          ),
+          new Saldo(participante, this._faltanteDeGarantiaDe(participante), this._caja.saldoAFavorDe(participante)),
       )
       .filter((saldo) => saldo.debe() || saldo.tieneAFavor());
   }
@@ -155,8 +153,8 @@ export class Grupo {
     return this._participantes.flatMap((participante) => {
       const nuevoSaldo = participante.saldoDeGarantia(reglas.desentrada());
       const cambia = nuevoSaldo !== 0 && nuevoSaldo !== participante.saldoDeGarantia(this._desentradaVigente());
-      const saldoAFavor = this._caja.saldoAFavorDe(participante.nombre());
-      return cambia ? [new CambioDeGarantia(participante.nombre(), nuevoSaldo, saldoAFavor)] : [];
+      const saldoAFavor = this._caja.saldoAFavorDe(participante);
+      return cambia ? [new CambioDeGarantia(participante, nuevoSaldo, saldoAFavor)] : [];
     });
   }
 
@@ -182,7 +180,7 @@ export class Grupo {
   private _devolverLosExcedentesDeGarantia(reglas: Reglas): void {
     for (const participante of this._participantes) {
       const excedente = participante.bajarGarantia(reglas.rigeDesde(), reglas.desentrada());
-      if (excedente > 0) this._caja.acreditar(new Credito(participante.nombre(), excedente));
+      if (excedente > 0) this._caja.acreditar(new Credito(participante, excedente));
     }
   }
 

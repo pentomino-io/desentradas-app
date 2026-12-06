@@ -1,26 +1,27 @@
 import type { Desentrada } from "./Desentrada.ts";
+import type { Participante } from "./Participante.ts";
 
 // Los primeros reciben un peso más del sobrante de la desentrada.
 export interface Desempate {
-  ordenar(nombres: Iterable<string>, desentrada: Desentrada): string[];
+  ordenar(participantes: Iterable<Participante>, desentrada: Desentrada): Participante[];
 }
 
 export class DesempateAlfabetico implements Desempate {
-  ordenar(nombres: Iterable<string>, _desentrada: Desentrada): string[] {
-    return [...nombres].sort();
+  ordenar(participantes: Iterable<Participante>, _desentrada: Desentrada): Participante[] {
+    return [...participantes].sort((uno, otro) => uno.nombre().localeCompare(otro.nombre()));
   }
 }
 
 export class DesempateAleatorioReproducible implements Desempate {
-  ordenar(nombres: Iterable<string>, desentrada: Desentrada): string[] {
+  ordenar(participantes: Iterable<Participante>, desentrada: Desentrada): Participante[] {
     const datos = this._datosDe(desentrada);
-    const puntajeDe = (nombre: string) => cyrb53(`${datos}|${nombre}`);
-    return [...nombres].sort((uno, otro) => puntajeDe(uno) - puntajeDe(otro));
+    const puntajeDe = (participante: Participante) => cyrb53(`${datos}|${participante.nombre()}`);
+    return [...participantes].sort((uno, otro) => puntajeDe(uno) - puntajeDe(otro));
   }
 
   private _datosDe(desentrada: Desentrada): string {
     const encuentroFaltado = desentrada.encuentroFaltado();
-    return [desentrada.persona(), encuentroFaltado.fecha().getTime(), desentrada.monto()].join("|");
+    return [desentrada.persona().nombre(), encuentroFaltado.fecha().getTime(), desentrada.monto()].join("|");
   }
 }
 

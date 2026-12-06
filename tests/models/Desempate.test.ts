@@ -1,50 +1,55 @@
 import { describe, expect, it } from "vitest";
 import { DesempateAlfabetico, DesempateAleatorioReproducible } from "../../src/models/Desempate.ts";
-import { desentrada } from "./factories.ts";
+import type { Participante } from "../../src/models/Participante.ts";
+import { desentrada, participanteLlamado } from "./factories.ts";
 
-const nombres = ["carla", "ana", "beto", "dario", "elena", "fabio"];
+const participantes = ["carla", "ana", "beto", "dario", "elena", "fabio"].map(participanteLlamado);
+
+const nombresDe = (ordenados: readonly Participante[]) => ordenados.map((participante) => participante.nombre());
 
 describe("DesempateAlfabetico", () => {
-  it("ordena los nombres alfabéticamente", () => {
-    const orden = new DesempateAlfabetico().ordenar(nombres, desentrada());
+  it("ordena a los participantes alfabéticamente por nombre", () => {
+    const orden = new DesempateAlfabetico().ordenar(participantes, desentrada());
 
-    expect(orden).toEqual(["ana", "beto", "carla", "dario", "elena", "fabio"]);
+    expect(nombresDe(orden)).toEqual(["ana", "beto", "carla", "dario", "elena", "fabio"]);
   });
 });
 
 describe("DesempateAleatorioReproducible", () => {
   const desempate = new DesempateAleatorioReproducible();
 
-  it("produce una permutación de los nombres", () => {
-    const orden = desempate.ordenar(nombres, desentrada());
+  it("produce una permutación de los participantes", () => {
+    const orden = desempate.ordenar(participantes, desentrada());
 
-    expect(orden).toHaveLength(nombres.length);
-    expect([...orden].sort()).toEqual([...nombres].sort());
+    expect(orden).toHaveLength(participantes.length);
+    expect(new Set(orden)).toEqual(new Set(participantes));
   });
 
-  it("no altera la lista de nombres recibida", () => {
-    const originales = [...nombres];
+  it("no altera la lista de participantes recibida", () => {
+    const originales = [...participantes];
 
-    desempate.ordenar(nombres, desentrada());
+    desempate.ordenar(participantes, desentrada());
 
-    expect(nombres).toEqual(originales);
+    expect(participantes).toEqual(originales);
   });
 
   it("da el mismo orden para dos desentradas con los mismos datos", () => {
-    const primero = desempate.ordenar(nombres, desentrada({ persona: "ana", monto: 1000, numero: 3 }));
-    const segundo = desempate.ordenar(nombres, desentrada({ persona: "ana", monto: 1000, numero: 3 }));
+    const ana = participanteLlamado("ana");
+
+    const primero = desempate.ordenar(participantes, desentrada({ persona: ana, monto: 1000, numero: 3 }));
+    const segundo = desempate.ordenar(participantes, desentrada({ persona: ana, monto: 1000, numero: 3 }));
 
     expect(segundo).toEqual(primero);
   });
 
   it("da distinto orden para desentradas con distinta persona, encuentro o monto", () => {
-    const porMil = desempate.ordenar(nombres, desentrada({ monto: 1000 }));
-    const porQuinientos = desempate.ordenar(nombres, desentrada({ monto: 500 }));
-    const otroEncuentro = desempate.ordenar(nombres, desentrada({ numero: 4 }));
-    const otraPersona = desempate.ordenar(nombres, desentrada({ persona: "beto" }));
+    const porMil = desempate.ordenar(participantes, desentrada({ monto: 1000 }));
+    const porQuinientos = desempate.ordenar(participantes, desentrada({ monto: 500 }));
+    const otroEncuentro = desempate.ordenar(participantes, desentrada({ numero: 4 }));
+    const otraPersona = desempate.ordenar(participantes, desentrada({ persona: participanteLlamado("beto") }));
 
-    expect(porQuinientos).not.toEqual(porMil);
-    expect(otroEncuentro).not.toEqual(porMil);
-    expect(otraPersona).not.toEqual(porMil);
+    expect(nombresDe(porQuinientos)).not.toEqual(nombresDe(porMil));
+    expect(nombresDe(otroEncuentro)).not.toEqual(nombresDe(porMil));
+    expect(nombresDe(otraPersona)).not.toEqual(nombresDe(porMil));
   });
 });

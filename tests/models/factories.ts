@@ -25,6 +25,8 @@ export const reglas = ({
   desentrada?: number;
 } = {}) => new Reglas(rigeDesde, toleranciaDeFaltas, desentrada);
 
+export const participanteLlamado = (nombre: string) => new Participante(nombre, dia(1));
+
 export const nuevoParticipante = (garantia = 1000) => {
   const participante = new Participante("ana", dia(1));
   participante.cobrarGarantia(dia(1), garantia);
@@ -41,13 +43,16 @@ export const ingresarCobrandoLaGarantia = (grupo: Grupo, nombre: string, fecha: 
   return participante;
 };
 
+export const saldoAFavorDe = (grupo: Grupo, nombre: string) => grupo.caja().saldoAFavorDe(grupo.participante(nombre)!);
+
 export const desentrada = ({
-  persona = "ana",
+  persona = participanteLlamado("ana"),
   monto = 1000,
   numero = 2,
-  asistentes = ["beto", "carla"],
-}: { persona?: string; monto?: number; numero?: number; asistentes?: string[] } = {}) =>
-  new Desentrada(persona, monto, nuevoEncuentro({ numero, asistentes }));
+}: { persona?: Participante; monto?: number; numero?: number } = {}) =>
+  new Desentrada(persona, monto, nuevoEncuentro({ numero }));
 
-export const nuevoCredito = ({ acreedor = "beto", monto = 500 }: { acreedor?: string; monto?: number } = {}) =>
-  new Credito(acreedor, monto);
+export const nuevoCredito = ({
+  acreedor = participanteLlamado("beto"),
+  monto = 500,
+}: { acreedor?: Participante; monto?: number } = {}) => new Credito(acreedor, monto);

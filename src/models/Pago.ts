@@ -1,5 +1,6 @@
 import { Credito } from "./Credito.ts";
 import type { Movimiento } from "./Movimiento.ts";
+import type { Participante } from "./Participante.ts";
 
 export class Pago implements Movimiento {
   private _fecha: Date;
@@ -16,16 +17,16 @@ export class Pago implements Movimiento {
     return this._fecha;
   }
 
-  acreedor(): string {
+  acreedor(): Participante {
     return this._creditos[0].acreedor();
   }
 
-  persona(): string {
+  persona(): Participante {
     return this.acreedor();
   }
 
   describir(): string {
-    return `el pago a ${this.acreedor()}`;
+    return `el pago a ${this.acreedor().nombre()}`;
   }
 
   creditos(): readonly Credito[] {

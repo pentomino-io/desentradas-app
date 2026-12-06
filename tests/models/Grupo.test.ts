@@ -34,7 +34,7 @@ const movimientosDe = (grupo: Grupo) =>
   grupo
     .caja()
     .movimientos()
-    .map((movimiento) => [movimiento.fecha(), movimiento.persona(), movimiento.efectoEnCaja()]);
+    .map((movimiento) => [movimiento.fecha(), movimiento.persona().nombre(), movimiento.efectoEnCaja()]);
 
 describe("Grupo", () => {
   describe("nombre", () => {
@@ -134,9 +134,9 @@ describe("Grupo", () => {
       grupo.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 600 }));
 
       expect(beto.garantia()).toBe(600);
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(1400);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(1400);
       expect(ana.garantia()).toBe(0);
-      expect(grupo.caja().saldoAFavorDe("ana")).toBe(0);
+      expect(grupo.caja().saldoAFavorDe(ana)).toBe(0);
     });
 
     it("subir la desentrada deja con la garantía incompleta a quien tiene menos, aunque tenga saldo a favor, que no se toca", () => {
@@ -146,12 +146,16 @@ describe("Grupo", () => {
 
       expect(grupo.situacionDe(beto)).toBe("garantía incompleta");
       expect(grupo.garantiaPorCobrarA(beto)).toBe(500);
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(1000);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(1000);
     });
   });
 
   describe("efectos de cambiar las reglas", () => {
-    const comoLista = (efecto: CambioDeGarantia) => [efecto.nombre(), efecto.monto(), efecto.loCubreSuSaldoAFavor()];
+    const comoLista = (efecto: CambioDeGarantia) => [
+      efecto.participante().nombre(),
+      efecto.monto(),
+      efecto.loCubreSuSaldoAFavor(),
+    ];
 
     const grupoConGarantiasDistintas = () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
@@ -360,7 +364,7 @@ describe("Grupo", () => {
       grupo.cobrarGarantia("ana", dia(4));
 
       expect(ana.garantia()).toBe(1000);
-      expect(grupo.caja().saldoAFavorDe("ana")).toBe(0);
+      expect(grupo.caja().saldoAFavorDe(ana)).toBe(0);
       expect(movimientosDe(grupo).at(-1)).toEqual([dia(4), "ana", 500]);
     });
 
@@ -371,7 +375,7 @@ describe("Grupo", () => {
       grupo.cobrarGarantia("beto", dia(4));
 
       expect(grupo.puedeAsistir(beto)).toBe(true);
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(0);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(0);
       expect(movimientosDe(grupo).at(-1)).toEqual([dia(4), "beto", 500]);
     });
 
@@ -382,7 +386,7 @@ describe("Grupo", () => {
       grupo.cobrarGarantia("ana", dia(5));
 
       expect(grupo.puedeAsistir(ana)).toBe(true);
-      expect(grupo.caja().saldoAFavorDe("ana")).toBe(100);
+      expect(grupo.caja().saldoAFavorDe(ana)).toBe(100);
       expect(movimientosDe(grupo).filter(([, persona]) => persona === "ana")).toEqual([[dia(1), "ana", 1000]]);
     });
 
@@ -487,34 +491,34 @@ describe("Grupo", () => {
     it("la desentrada de quien falta se reparte entre los asistentes", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
       ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
+      const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
 
       grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto", "carla"], ausentes: ["ana"] }));
 
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(500);
-      expect(grupo.caja().saldoAFavorDe("carla")).toBe(500);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(500);
+      expect(grupo.caja().saldoAFavorDe(carla)).toBe(500);
     });
 
     it("quien falta con la garantía incompleta pierde la que tiene y queda inactivo", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
       const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       grupo.cambiarReglas(reglas({ rigeDesde: dia(2), desentrada: 2000 }));
-      ingresarCobrandoLaGarantia(grupo, "beto", dia(2));
+      const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(2));
 
       grupo.registrarEncuentro(nuevoEncuentro({ numero: 3, asistentes: ["beto"], ausentes: ["ana"] }));
 
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(1000);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(1000);
       expect(ana.estado()).toBe("inactivo");
       expect(ana.faltas()).toBe(1);
     });
 
     it("quien ya estaba inactivo no pierde nada más al volver a faltar", () => {
-      const { grupo } = grupoConAnaInactiva();
+      const { grupo, beto } = grupoConAnaInactiva();
 
       grupo.registrarEncuentro(nuevoEncuentro({ numero: 9, asistentes: ["beto"], ausentes: ["ana"] }));
 
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(1000);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(1000);
     });
 
     it("no se puede marcar ausente a quien superó la tolerancia de faltas", () => {
@@ -724,7 +728,7 @@ describe("Grupo", () => {
   });
 
   describe("saldos", () => {
-    const comoLista = (saldo: Saldo) => [saldo.nombre(), saldo.porCobrar(), saldo.aFavor()];
+    const comoLista = (saldo: Saldo) => [saldo.participante().nombre(), saldo.porCobrar(), saldo.aFavor()];
 
     it("quien tiene saldo a favor figura en los saldos con ese monto, y quien no tiene nada a favor no figura", () => {
       const grupo = nuevoGrupo(reglas({ desentrada: 1000 }));
@@ -768,13 +772,21 @@ describe("Grupo", () => {
 
   describe("pagos", () => {
     it("pagar deja sin saldo a favor a la persona y queda registrado en la caja", () => {
-      const { grupo } = grupoConAnaInactiva();
+      const { grupo, beto } = grupoConAnaInactiva();
 
       const pago = grupo.pagar("beto", dia(4));
 
       expect(pago.monto()).toBe(1000);
-      expect(grupo.caja().saldoAFavorDe("beto")).toBe(0);
+      expect(grupo.caja().saldoAFavorDe(beto)).toBe(0);
       expect(grupo.caja().pagos()).toEqual([pago]);
+    });
+
+    it("no se le puede pagar a quien no es participante del grupo", () => {
+      const { grupo } = grupoConAnaInactiva();
+
+      expect(() => {
+        grupo.pagar("alguien de afuera", dia(4));
+      }).toThrow("alguien de afuera no es participante del grupo");
     });
 
     it("no se puede pagar en una fecha anterior al último cobro", () => {
@@ -791,14 +803,14 @@ describe("Grupo", () => {
       const grupo = nuevoGrupo();
       ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
       ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-      ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
+      const carla = ingresarCobrandoLaGarantia(grupo, "carla", dia(1));
       grupo.registrarEncuentro(nuevoEncuentro({ numero: 2, asistentes: ["beto", "carla"], ausentes: ["ana"] }));
       const pagoABeto = grupo.pagar("beto", dia(5));
 
       expect(() => {
         grupo.pagar("carla", dia(4));
       }).toThrow("El pago no puede ser anterior al pago a beto");
-      expect(grupo.caja().saldoAFavorDe("carla")).toBe(500);
+      expect(grupo.caja().saldoAFavorDe(carla)).toBe(500);
       expect(grupo.caja().pagos()).toEqual([pagoABeto]);
     });
 
