@@ -182,6 +182,11 @@ const dialogoAbierto = () => {
   return dialogo;
 };
 
+const parrafosDelDialogo = () =>
+  [...dialogoAbierto().querySelectorAll("p")]
+    .filter((parrafo) => parrafo.querySelector("button") === null)
+    .map(textoDe);
+
 const filasDe = (raiz: ParentNode) => [...raiz.querySelectorAll("tbody tr")].map(textosDeLasCeldas);
 
 const filasDeQuienesParticipan = () => filasDe(elementoConTexto("caption", "Participantes").parentElement!);
@@ -959,7 +964,7 @@ describe("VistaPrincipal", () => {
       expect([...versiones.querySelectorAll("th")].map(textoDe)).toEqual(["Desde", "Tolerancia", "Desentrada"]);
     });
 
-    it("cambiar las reglas pide confirmar antes, diciendo quiénes deben completar la garantía para poder asistir y quiénes quedan con saldo a favor", async () => {
+    it("cambiar las reglas pide confirmar antes, diciendo aparte cuántos tienen que pagar en efectivo para completar la garantía y cuántos quedan con saldo a favor", async () => {
       const almacenamientos = almacenamientosConGarantiasIncompletas();
       ingresarCobrandoLaGarantia(nuevaAplicacion(almacenamientos), "eli", dia(3));
       const { aplicacion } = montar(almacenamientos);
@@ -968,22 +973,37 @@ describe("VistaPrincipal", () => {
 
       hacerClic("Guardar reglas");
 
-      expect(textoDe(dialogoAbierto())).toContain(
-        "La desentrada pasa de $ 1.500 a $ 1.200. beto, carla y dani deben completar $ 200; hasta entonces no pueden asistir. eli queda con $ 300 a favor.",
-      );
+      expect(parrafosDelDialogo()).toEqual([
+        "La desentrada pasa de $ 1.500 a $ 1.200.",
+        "3 participantes tienen que pagar en efectivo para completar su garantía. 1 participante queda con saldo a favor.",
+      ]);
       expect(aplicacion.grupo().reglas().desentrada()).toBe(1500);
     });
 
-    it("cambiar las reglas avisa a quiénes les alcanza el saldo a favor para cubrir lo que les falta", async () => {
+    it("cambiar las reglas avisa cuántos pueden completar la garantía con su saldo a favor", async () => {
       montar(almacenamientosConAnaInactiva()); // beto recibe 334, carla y dani 333
       await navegarA("Reglas");
       completar("¿De cuánto es la desentrada?", "1334");
 
       hacerClic("Guardar reglas");
 
-      expect(textoDe(dialogoAbierto())).toContain(
-        "carla y dani deben completar $ 334; hasta entonces no pueden asistir. beto debe completar $ 334, que puede cubrir con su saldo a favor; hasta entonces no puede asistir.",
-      );
+      expect(parrafosDelDialogo()).toEqual([
+        "La desentrada pasa de $ 1.000 a $ 1.334.",
+        "2 participantes tienen que pagar en efectivo para completar su garantía. 1 participante puede completarla con su saldo a favor.",
+      ]);
+    });
+
+    it("cambiar las reglas cuando a todos los que deben completar la garantía les alcanza su saldo a favor dice solo cuántos pueden completarla así", async () => {
+      montar(almacenamientosConAnaInactiva()); // beto recibe 334, carla y dani 333
+      await navegarA("Reglas");
+      completar("¿De cuánto es la desentrada?", "1333");
+
+      hacerClic("Guardar reglas");
+
+      expect(parrafosDelDialogo()).toEqual([
+        "La desentrada pasa de $ 1.000 a $ 1.333.",
+        "3 participantes pueden completar su garantía con su saldo a favor.",
+      ]);
     });
 
     it("cambiar las reglas sin que nadie tenga que completar la garantía ni quede con saldo a favor solo describe el cambio de las reglas", async () => {

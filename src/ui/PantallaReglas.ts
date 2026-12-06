@@ -6,7 +6,6 @@ import { Dialogo } from "./Dialogo.ts";
 import { alerta, botonDeEnvio, crear, desplegable, fila, formulario, intentar, tabla } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { camposDeReglas, reglasDesde } from "./FormularioDeReglas.ts";
-import { alfabetico } from "./Orden.ts";
 
 const faltasSeguidas = (cantidad: number): string =>
   `${cantidad} ${cantidad === 1 ? "falta seguida" : "faltas seguidas"}`;
@@ -21,34 +20,19 @@ const explicacionDeLaDesentrada =
 
 const explicacionDeLaTolerancia = "Quienes falten más veces dejan de aparecer en la lista de asistencia.";
 
-const formatoDeEnumeracion = new Intl.ListFormat("es-AR", { type: "conjunction" });
-const enumeracion = (nombres: readonly string[]): string => formatoDeEnumeracion.format(nombres);
-
-const efecto = (nombres: readonly string[], cambio: CambioDeGarantia): string => {
-  const varios = nombres.length > 1;
-  if (cambio.monto() > 0) {
-    return `${enumeracion(nombres)} ${varios ? "quedan" : "queda"} con ${monto(cambio.monto())} a favor.`;
-  }
-
-  const deuda = `${enumeracion(nombres)} ${varios ? "deben" : "debe"} completar ${monto(-cambio.monto())}`;
-  const cobertura = varios ? ", que pueden cubrir con su saldo a favor" : ", que puede cubrir con su saldo a favor";
-  const consecuencia = varios ? "hasta entonces no pueden asistir" : "hasta entonces no puede asistir";
-  return `${deuda}${cambio.loCubreSuSaldoAFavor() ? cobertura : ""}; ${consecuencia}.`;
-};
+const participantes = (cantidad: number, singular: string, plural: string): string =>
+  cantidad === 1 ? `1 participante ${singular}` : `${cantidad} participantes ${plural}`;
 
 const efectosEnLaPlata = (efectos: readonly CambioDeGarantia[]): string[] => {
-  const grupos = new Map<string, CambioDeGarantia[]>();
-  const ordenados = efectos.toSorted(
-    (uno, otro) =>
-      uno.monto() - otro.monto() || Number(uno.loCubreSuSaldoAFavor()) - Number(otro.loCubreSuSaldoAFavor()),
-  );
-  for (const cambio of ordenados) {
-    const clave = `${cambio.monto()} ${cambio.loCubreSuSaldoAFavor()}`;
-    grupos.set(clave, [...(grupos.get(clave) ?? []), cambio]);
-  }
-  return [...grupos.values()].map((cambios) =>
-    efecto(cambios.map((cambio) => cambio.nombre()).toSorted(alfabetico), cambios[0]),
-  );
+  const quedanConSaldoAFavor = efectos.filter((cambio) => cambio.monto() > 0).length;
+  const loCubrenConSuSaldoAFavor = efectos.filter((cambio) => cambio.loCubreSuSaldoAFavor()).length;
+  const pagan = efectos.length - quedanConSaldoAFavor - loCubrenConSuSaldoAFavor;
+  return [
+    pagan > 0 && `${participantes(pagan, "tiene", "tienen")} que pagar en efectivo para completar su garantía.`,
+    loCubrenConSuSaldoAFavor > 0 &&
+      `${participantes(loCubrenConSuSaldoAFavor, "puede", "pueden")} ${pagan > 0 ? "completarla" : "completar su garantía"} con su saldo a favor.`,
+    quedanConSaldoAFavor > 0 && `${participantes(quedanConSaldoAFavor, "queda", "quedan")} con saldo a favor.`,
+  ].filter((oracion) => oracion !== false);
 };
 
 const cambiosEntre = (vigentes: Reglas, nuevas: Reglas): string[] => {
@@ -62,11 +46,12 @@ const cambiosEntre = (vigentes: Reglas, nuevas: Reglas): string[] => {
   return cambios;
 };
 
-const descripcionDelCambio = (grupo: Grupo, reglas: Reglas): string => {
+const descripcionDelCambio = (grupo: Grupo, reglas: Reglas): string[] => {
   const cambios = cambiosEntre(grupo.reglas(), reglas);
-  if (cambios.length === 0) return "Las reglas quedan iguales.";
+  if (cambios.length === 0) return ["Las reglas quedan iguales."];
 
-  return [...cambios, ...efectosEnLaPlata(grupo.efectosDeCambiarLasReglas(reglas))].join(" ");
+  const enLaPlata = efectosEnLaPlata(grupo.efectosDeCambiarLasReglas(reglas));
+  return [cambios.join(" "), enLaPlata.join(" ")].filter((parrafo) => parrafo !== "");
 };
 
 export class PantallaReglas {
@@ -116,8 +101,12 @@ export class PantallaReglas {
 
   private _confirmarCambio(reglas: Reglas): void {
     const descripcion = descripcionDelCambio(this._entorno.grupo(), reglas);
-    new Dialogo(this._entorno, "Cambiar reglas", [crear("p", {}, descripcion)], "Confirmar", () =>
-      this._entorno.aplicacion().cambiarReglas(reglas),
+    new Dialogo(
+      this._entorno,
+      "Cambiar reglas",
+      descripcion.map((parrafo) => crear("p", {}, parrafo)),
+      "Confirmar",
+      () => this._entorno.aplicacion().cambiarReglas(reglas),
     ).abrir();
   }
 
