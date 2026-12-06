@@ -3,7 +3,8 @@ import { Bitacora, VersionAnterior, VersionPosterior } from "../../src/app/Bitac
 import { CrearGrupo } from "../../src/app/comandos/CrearGrupo.ts";
 import { Ingresar } from "../../src/app/comandos/Ingresar.ts";
 import { CobrarGarantia } from "../../src/app/comandos/CobrarGarantia.ts";
-import { desempate, dia, reglas } from "../models/factories.ts";
+import { desempate, dia, participanteEn, reglas } from "../models/factories.ts";
+import { nombresDe } from "./factories.ts";
 
 const bitacoraConGrupo = (nombreDelGrupo = "Fútbol de los jueves", reglasIniciales = reglas()) => {
   const bitacora = new Bitacora(desempate);
@@ -44,7 +45,7 @@ describe("Bitacora", () => {
       bitacora.ejecutar(ingresar);
 
       expect(bitacora.comandos().at(-1)).toBe(ingresar);
-      expect(bitacora.grupo().participante("ana")).toBeDefined();
+      expect(nombresDe(bitacora.grupo().participantes())).toEqual(["ana"]);
     });
 
     it("un comando que el grupo rechaza no se agrega a la bitácora", () => {
@@ -68,8 +69,7 @@ describe("Bitacora", () => {
       bitacora.deshacer();
 
       expect(bitacora.comandos()).toHaveLength(2);
-      expect(bitacora.grupo().participante("ana")).toBeDefined();
-      expect(bitacora.grupo().participante("beto")).toBeUndefined();
+      expect(nombresDe(bitacora.grupo().participantes())).toEqual(["ana"]);
     });
 
     it("deshacer informa qué comando se deshizo", () => {
@@ -112,12 +112,12 @@ describe("Bitacora", () => {
       bitacora.ejecutar(new Ingresar("ana", dia(1)));
       bitacora.ejecutar(new Ingresar("beto", dia(1)));
       const grupoAnterior = bitacora.grupo();
-      const anaAnterior = grupoAnterior.participante("ana");
+      const anaAnterior = participanteEn(grupoAnterior, "ana");
 
       bitacora.deshacer();
 
       expect(bitacora.grupo()).not.toBe(grupoAnterior);
-      expect(bitacora.grupo().participante("ana")).not.toBe(anaAnterior);
+      expect(participanteEn(bitacora.grupo(), "ana")).not.toBe(anaAnterior);
     });
   });
 
@@ -135,8 +135,19 @@ describe("Bitacora", () => {
         comandos: [new CrearGrupo("Fútbol de los jueves", reglas()).aJson(), ingresar.aJson()],
       });
       expect(leida.grupo().nombre()).toBe("Fútbol de los jueves");
-      expect(leida.grupo().participante("ana")).toBeDefined();
+      expect(nombresDe(leida.grupo().participantes())).toEqual(["ana"]);
       expect(leida.aJson()).toEqual(json);
+    });
+
+    it("en una bitácora leída, cada ingreso se describe con el nombre de quien ingresó", () => {
+      const bitacora = bitacoraConGrupo();
+      bitacora.ejecutar(new Ingresar("ana", dia(1)));
+      bitacora.ejecutar(new Ingresar("beto", dia(1)));
+
+      const leida = Bitacora.desdeJson(bitacora.aJson(), desempate);
+
+      const [, ...ingresos] = leida.comandos();
+      expect(ingresos.map((ingreso) => ingreso.describir(leida.grupo()))).toEqual(["Ingresó ana", "Ingresó beto"]);
     });
 
     it("una bitácora vacía se convierte a JSON sin comandos y vuelve vacía", () => {

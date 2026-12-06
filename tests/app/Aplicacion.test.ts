@@ -140,7 +140,7 @@ describe("Aplicacion", () => {
 
       const aplicacion = nuevaAplicacion({ bitacora: almacenamiento });
 
-      expect(aplicacion.grupo().participante("Ana")).toBeDefined();
+      expect(nombresDe(aplicacion.grupo().participantes())).toEqual(["ana", "Ana"]);
     });
   });
 
@@ -150,7 +150,7 @@ describe("Aplicacion", () => {
 
       aplicacion.ingresar("ana", dia(1));
 
-      expect(aplicacion.grupo().participante("ana")).toBeDefined();
+      expect(nombresDe(aplicacion.grupo().participantes())).toEqual(["ana"]);
     });
 
     it("no se puede ingresar a alguien con el nombre de un participante escrito con otras mayúsculas o acentos", () => {
@@ -552,8 +552,8 @@ describe("Aplicacion", () => {
       aplicacion.importar(exportado);
 
       expect(aplicacion.exportar()).toBe(exportado);
-      expect(aplicacion.grupo().participante("carla")).toBeUndefined();
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
+      expect(nombresDe(aplicacion.grupo().participantes())).toEqual(["ana", "beto"]);
+      expect(participanteDe(aplicacion, "ana").estado()).toBe("inactivo");
     });
 
     it("importar deja guardada la bitácora importada", () => {

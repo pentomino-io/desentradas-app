@@ -225,25 +225,10 @@ describe("Grupo", () => {
 
       expect(ana.estado()).toBe("inactivo");
       expect(ana.faltas()).toBe(0);
-      expect(grupo.participante("ana")).toBe(ana);
       expect(grupo.participantes()).toEqual([ana]);
       expect(movimientosDe(grupo)).toEqual([]);
       expect(grupo.posiblesAsistentes()).toEqual([ana]);
       expect(grupo.puedeAsistir(ana)).toBe(false);
-    });
-
-    it("no hay participante para quien no ingresó", () => {
-      const grupo = nuevoGrupo();
-
-      expect(grupo.participante("ana")).toBeUndefined();
-    });
-
-    it("buscar por su nombre a quien no ingresó da error", () => {
-      const grupo = nuevoGrupo();
-
-      expect(() => {
-        grupo.participanteLlamado("ana");
-      }).toThrow("ana no es participante del grupo");
     });
 
     it("el participante con el mismo nombre es quien ingresó con ese nombre, aunque cambien las mayúsculas o los acentos", () => {
@@ -277,7 +262,7 @@ describe("Grupo", () => {
       expect(() => {
         grupo.ingresar("ana", dia(2));
       }).toThrow("El ingreso no puede ser anterior al ingreso de beto");
-      expect(grupo.participante("ana")).toBeUndefined();
+      expect(grupo.participantes()).toHaveLength(1);
     });
 
     it("no se puede ingresar en una fecha anterior al último encuentro", () => {
@@ -286,7 +271,7 @@ describe("Grupo", () => {
       expect(() => {
         grupo.ingresar("carla", dia(1));
       }).toThrow("El ingreso no puede ser anterior al último encuentro");
-      expect(grupo.participante("carla")).toBeUndefined();
+      expect(grupo.participantes()).toHaveLength(2);
       expect(grupo.caja().movimientos()).toHaveLength(2);
     });
 
@@ -297,7 +282,7 @@ describe("Grupo", () => {
       expect(() => {
         grupo.ingresar("ana", dia(4));
       }).toThrow("El ingreso no puede ser anterior al último cambio de reglas");
-      expect(grupo.participante("ana")).toBeUndefined();
+      expect(grupo.participantes()).toEqual([]);
     });
 
     it("no se puede ingresar en una fecha anterior a la creación del grupo", () => {
@@ -314,7 +299,6 @@ describe("Grupo", () => {
       const ana = grupo.ingresar("  ana ", dia(1));
 
       expect(ana.nombre()).toBe("ana");
-      expect(grupo.participante("ana")).toBe(ana);
     });
 
     it("el nombre de la persona no puede estar vacío", () => {
@@ -332,8 +316,7 @@ describe("Grupo", () => {
       const ana = grupo.ingresar("ana", dia(1));
       const anaConMayuscula = grupo.ingresar("Ana", dia(1));
 
-      expect(grupo.participante("ana")).toBe(ana);
-      expect(grupo.participante("Ana")).toBe(anaConMayuscula);
+      expect(grupo.participantes()).toEqual([ana, anaConMayuscula]);
     });
 
     it("los participantes se numeran según el orden de ingreso, empezando por 1", () => {

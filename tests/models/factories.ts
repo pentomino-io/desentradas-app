@@ -43,7 +43,15 @@ export const ingresarCobrandoLaGarantia = (grupo: Grupo, nombre: string, fecha: 
   return participante;
 };
 
-export const saldoAFavorDe = (grupo: Grupo, nombre: string) => grupo.caja().saldoAFavorDe(grupo.participante(nombre)!);
+export const participanteEn = (grupo: Grupo, nombre: string) => {
+  const participante = grupo.participantes().find((participante) => participante.nombre() === nombre);
+  if (participante === undefined) throw new Error(`${nombre} no es participante del grupo`);
+
+  return participante;
+};
+
+export const saldoAFavorDe = (grupo: Grupo, nombre: string) =>
+  grupo.caja().saldoAFavorDe(participanteEn(grupo, nombre));
 
 export const desentrada = ({
   persona = participanteLlamado("ana"),

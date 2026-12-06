@@ -6,6 +6,7 @@ import { ComandoSobreElGrupo } from "./ComandoSobreElGrupo.ts";
 export class Ingresar extends ComandoSobreElGrupo {
   private _nombre: string;
   private _fecha: Date;
+  private _numeroDeParticipante: number | undefined;
 
   static desdeJson(campos: Objeto): Ingresar {
     return new Ingresar(texto(campos, "nombre"), fecha(campos, "fecha"));
@@ -15,10 +16,11 @@ export class Ingresar extends ComandoSobreElGrupo {
     super();
     this._nombre = nombre.trim();
     this._fecha = fecha;
+    this._numeroDeParticipante = undefined;
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    grupo.ingresar(this._nombre, this._fecha);
+    this._numeroDeParticipante = grupo.ingresar(this._nombre, this._fecha).numero();
   }
 
   fecha(): Date {
@@ -26,7 +28,11 @@ export class Ingresar extends ComandoSobreElGrupo {
   }
 
   describir(grupo: Grupo): string {
-    return `Ingresó ${grupo.participanteLlamado(this._nombre).nombre()}`;
+    if (this._numeroDeParticipante === undefined) {
+      throw new Error(`No se puede describir el ingreso de ${this._nombre} antes de ejecutarlo`);
+    }
+
+    return `Ingresó ${grupo.participanteNumero(this._numeroDeParticipante).nombre()}`;
   }
 
   aJson(): ComandoJson {

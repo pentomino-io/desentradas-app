@@ -400,7 +400,7 @@ describe("VistaPrincipal", () => {
       await vi.waitFor(() => expect(aplicacion.tieneGrupo()).toBe(true));
 
       expect(hayDialogoAbierto()).toBe(false);
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
+      expect(participanteDe(aplicacion, "ana").estado()).toBe("inactivo");
       expect(textoDe(document.querySelector("h1")!)).toBe("Fútbol de los jueves");
     });
 
@@ -462,7 +462,7 @@ describe("VistaPrincipal", () => {
 
       confirmarDialogo();
 
-      expect(aplicacion.grupo().participante("gus")?.fechaDeIngreso()).toEqual(ahora());
+      expect(participanteDe(aplicacion, "gus").fechaDeIngreso()).toEqual(ahora());
     });
 
     it("reingresar a quien ya no participa le cobra la garantía en el momento en que se hace", async () => {
@@ -472,7 +472,7 @@ describe("VistaPrincipal", () => {
       reingresarA("ana");
       confirmarDialogo();
 
-      expect(aplicacion.grupo().participante("ana")?.fechaDelUltimoCambio()).toEqual(ahora());
+      expect(participanteDe(aplicacion, "ana").fechaDelUltimoCambio()).toEqual(ahora());
     });
 
     it("reingresar pide confirmar el cobro de la garantía, y después figura entre quienes participan", async () => {
@@ -485,7 +485,7 @@ describe("VistaPrincipal", () => {
       expect(textoDe(botonDeConfirmacion())).toBe("Marcar como cobrado ($ 1.000)");
       confirmarDialogo();
 
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("participando");
+      expect(participanteDe(aplicacion, "ana").estado()).toBe("participando");
       expect(filasDeQuienesParticipan()).toContainEqual(["ana", "participando", ""]);
       expect(hayDesplegable(tituloDeQuienesYaNoParticipan)).toBe(false);
     });
@@ -515,7 +515,7 @@ describe("VistaPrincipal", () => {
       );
       confirmarDialogo();
 
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("participando");
+      expect(participanteDe(aplicacion, "ana").estado()).toBe("participando");
       expect(filasDeQuienesParticipan()).toEqual([["ana", "participando", ""]]);
     });
 
@@ -679,7 +679,7 @@ describe("VistaPrincipal", () => {
       );
       confirmarDialogo();
 
-      expect(aplicacion.grupo().participante("beto")?.garantia()).toBe(1500);
+      expect(participanteDe(aplicacion, "beto").garantia()).toBe(1500);
       expect(hayElementoConTexto("p", "Garantías a regularizar $ 1.000")).toBe(true);
       expect(datosDeLaFila(fila("carla"))).toEqual(["carla", "activo (regularizar garantía)", "−$ 500", ""]);
       expect(textoDe(fila("carla").querySelector(".falta")!)).toBe("−$ 500");
@@ -697,7 +697,7 @@ describe("VistaPrincipal", () => {
       );
       confirmarDialogo();
 
-      expect(aplicacion.grupo().puedeAsistir(aplicacion.grupo().participante("beto")!)).toBe(true);
+      expect(aplicacion.grupo().puedeAsistir(participanteDe(aplicacion, "beto"))).toBe(true);
       expect(datosDeLaFila(fila("beto"))).toEqual(["beto", "participando", "+$ 34", ""]);
     });
 
@@ -780,7 +780,7 @@ describe("VistaPrincipal", () => {
       const [, encuentro] = aplicacion.grupo().encuentros();
       expect(encuentro.fecha()).toEqual(ahora());
       expect([...encuentro.asistentes()].map((asistente) => asistente.nombre())).toEqual(["beto", "carla", "ana"]);
-      expect(aplicacion.grupo().participante("dani")?.estado()).toBe("inactivo");
+      expect(participanteDe(aplicacion, "dani").estado()).toBe("inactivo");
       expect(almacenamientos.planilla.leer()).toBeUndefined();
       expect(pantallaActual()).toBe("Historial");
       expect(filasDe(document.querySelector("main")!)[0]).toEqual([
@@ -900,7 +900,7 @@ describe("VistaPrincipal", () => {
       confirmarDialogo();
 
       expect(hayDialogoAbierto()).toBe(false);
-      expect(aplicacion.grupo().participante("eva")?.estado()).toBe("inactivo");
+      expect(participanteDe(aplicacion, "eva").estado()).toBe("inactivo");
       expect(datosDeLaFila(fila("eva"))).toEqual(["", "eva", "inactivo", ""]);
       expect(accionesDeLaFila(fila("eva"))).toEqual(["Cobrar garantía y habilitar"]);
     });
@@ -916,7 +916,7 @@ describe("VistaPrincipal", () => {
       expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(
         "Ya hay alguien con el nombre ana, que ya no participa. Para que vuelva, usá Reingresar en Participantes.",
       );
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
+      expect(participanteDe(aplicacion, "ana").estado()).toBe("inactivo");
       expect(aplicacion.grupo().caja().movimientos()).toHaveLength(movimientos);
     });
 
@@ -964,7 +964,7 @@ describe("VistaPrincipal", () => {
       expect(textoDe(dialogoAbierto())).toContain("Hay que cobrarle $ 500 para completar la garantía de $ 1.500.");
       confirmarDialogo();
 
-      expect(aplicacion.grupo().participante("beto")?.garantia()).toBe(1500);
+      expect(participanteDe(aplicacion, "beto").garantia()).toBe(1500);
       expect(casillaDeAsistencia("beto").checked).toBe(true);
       expect(datosDeLaFila(fila("carla"))).toEqual(["", "carla", "activo (regularizar garantía)", ""]);
     });
@@ -1277,7 +1277,7 @@ describe("VistaPrincipal", () => {
 
       expect(aplicacion.grupo().nombre()).toBe("Fútbol de los jueves");
       expect(nombresDeParticipantes(aplicacion)).toEqual(nombresDeParticipantes(original));
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
+      expect(participanteDe(aplicacion, "ana").estado()).toBe("inactivo");
       expect(textoDe(document.querySelector("h1")!)).toBe("Fútbol de los jueves");
     });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Bitacora } from "../../src/app/Bitacora.ts";
 import { migrarDesdeLaVersion2 } from "../../src/app/json/MigracionDesdeLaVersion2.ts";
-import { desempate, dia } from "../models/factories.ts";
+import { desempate, dia, participanteEn } from "../models/factories.ts";
 
 const reglas = { rigeDesde: dia(1).toISOString(), toleranciaDeFaltas: 2 };
 
@@ -61,8 +61,8 @@ describe("Migración desde la versión 2", () => {
     );
 
     const grupo = bitacora.grupo();
-    expect(grupo.participante("ana")?.estado()).toBe("participando");
-    expect(grupo.participante("ana")?.garantia()).toBe(1500);
+    expect(participanteEn(grupo, "ana").estado()).toBe("participando");
+    expect(participanteEn(grupo, "ana").garantia()).toBe(1500);
     expect(
       grupo
         .caja()

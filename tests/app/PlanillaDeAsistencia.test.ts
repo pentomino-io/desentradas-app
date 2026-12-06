@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AlmacenamientoEnMemoria } from "../../src/app/AlmacenamientoEnMemoria.ts";
 import { PlanillaDeAsistencia } from "../../src/app/PlanillaDeAsistencia.ts";
-import { dia, nuevoGrupo } from "../models/factories.ts";
+import { dia, nuevoGrupo, participanteEn } from "../models/factories.ts";
 
 const grupoCon = (...nombres: string[]) => {
   const grupo = nuevoGrupo();
@@ -48,12 +48,12 @@ describe("PlanillaDeAsistencia", () => {
   it("los asistentes son los participantes del grupo vigente, aunque se los haya marcado en un grupo anterior", () => {
     let vigente = grupoCon("ana");
     const planilla = PlanillaDeAsistencia.nueva(new AlmacenamientoEnMemoria(), () => vigente, []);
-    planilla.marcarComoPresente(vigente.participanteLlamado("ana"));
+    planilla.marcarComoPresente(participanteEn(vigente, "ana"));
     vigente = grupoCon("ana");
 
     const [asistente] = planilla.asistentes();
 
-    expect(asistente).toBe(vigente.participanteLlamado("ana"));
+    expect(asistente).toBe(participanteEn(vigente, "ana"));
   });
 
   it("conservar solo a quienes cumplen un criterio desmarca al resto y deja guardada la planilla", () => {
@@ -77,7 +77,7 @@ describe("PlanillaDeAsistencia", () => {
 
     planilla.conservarSoloA(() => true);
 
-    expect(planilla.asistentes()).toEqual([vigente.participanteLlamado("ana")]);
+    expect(planilla.asistentes()).toEqual([participanteEn(vigente, "ana")]);
   });
 
   it("sin nada guardado no hay planilla", () => {
@@ -106,7 +106,7 @@ describe("PlanillaDeAsistencia", () => {
 
     const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
 
-    expect(planilla?.asistentes()).toEqual([grupo.participanteLlamado("ana")]);
+    expect(planilla?.asistentes()).toEqual([participanteEn(grupo, "ana")]);
     expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: [1] });
   });
 
@@ -117,7 +117,7 @@ describe("PlanillaDeAsistencia", () => {
 
     const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
 
-    expect(planilla?.asistentes()).toEqual([grupo.participanteLlamado("beto")]);
+    expect(planilla?.asistentes()).toEqual([participanteEn(grupo, "beto")]);
     expect(JSON.parse(almacenamiento.leer()!)).toEqual({ asistentes: [2] });
   });
 
@@ -128,7 +128,7 @@ describe("PlanillaDeAsistencia", () => {
 
     const planilla = PlanillaDeAsistencia.guardadaEn(almacenamiento, () => grupo);
 
-    expect(planilla?.asistentes()).toEqual([grupo.participanteLlamado("ana")]);
+    expect(planilla?.asistentes()).toEqual([participanteEn(grupo, "ana")]);
   });
 
   it("una planilla guardada que no se puede leer se ignora y se borra", () => {

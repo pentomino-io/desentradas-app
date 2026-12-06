@@ -13,6 +13,7 @@ import {
   ingresarCobrandoLaGarantia,
   nuevoEncuentro,
   nuevoGrupo,
+  participanteEn,
   reglas,
   saldoAFavorDe,
 } from "../models/factories.ts";
@@ -120,7 +121,7 @@ describe("ComandoSobreElGrupo", () => {
     const resultado = comando.ejecutar(grupo, desempate);
 
     expect(resultado).toBe(grupo);
-    expect(grupo.participante("ana")).toBeDefined();
+    expect(grupo.participantes()).toHaveLength(1);
   });
 
   it("sólo el registro de un encuentro recuerda una asistencia", () => {
@@ -156,9 +157,9 @@ describe("Ingresar", () => {
 
     comando.ejecutar(grupo, desempate);
 
-    const ana = grupo.participante("ana");
-    expect(ana?.fechaDeIngreso()).toEqual(dia(1));
-    expect(ana?.estado()).toBe("inactivo");
+    const ana = participanteEn(grupo, "ana");
+    expect(ana.fechaDeIngreso()).toEqual(dia(1));
+    expect(ana.estado()).toBe("inactivo");
     expect(grupo.caja().movimientos()).toEqual([]);
   });
 
@@ -172,8 +173,9 @@ describe("Ingresar", () => {
   });
 
   it("recuerda el nombre sin los espacios de los extremos, tanto al describirse como en JSON", () => {
-    const grupo = grupoCon("ana");
+    const grupo = nuevoGrupo();
     const comando = new Ingresar("  ana ", dia(1));
+    comando.ejecutar(grupo, desempate);
 
     const descripcion = comando.describir(grupo);
     const json = comando.aJson();
@@ -190,8 +192,8 @@ describe("CobrarGarantia", () => {
 
     comando.ejecutar(grupo, desempate);
 
-    expect(grupo.participante("ana")?.estado()).toBe("participando");
-    expect(grupo.participante("ana")?.fechaDelUltimoCambio()).toEqual(dia(3));
+    expect(participanteEn(grupo, "ana").estado()).toBe("participando");
+    expect(participanteEn(grupo, "ana").fechaDelUltimoCambio()).toEqual(dia(3));
   });
 
   it("se convierte a JSON con el número de participante y la fecha en formato ISO, y vuelve igual", () => {
@@ -368,11 +370,21 @@ describe("Descripción de los comandos", () => {
   });
 
   it("ingresar lleva la fecha de ingreso y se describe como que ingresó la persona", () => {
-    const grupo = grupoCon("ana");
+    const grupo = nuevoGrupo();
     const comando = new Ingresar("ana", dia(1));
+    comando.ejecutar(grupo, desempate);
 
     expect(comando.fecha()).toEqual(dia(1));
     expect(comando.describir(grupo)).toBe("Ingresó ana");
+  });
+
+  it("no se puede describir un ingreso que todavía no se ejecutó", () => {
+    const grupo = grupoCon("ana");
+    const comando = new Ingresar("ana", dia(1));
+
+    expect(() => {
+      comando.describir(grupo);
+    }).toThrow("No se puede describir el ingreso de ana antes de ejecutarlo");
   });
 
   it("cobrar garantía lleva la fecha del cobro y se describe como que se le cobró la garantía a la persona", () => {

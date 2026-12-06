@@ -56,7 +56,7 @@ export class Grupo {
   ingresar(nombre: string, fecha: Date): Participante {
     const nombreLimpio = nombre.trim();
     if (nombreLimpio === "") throw new Error("El nombre no puede estar vacío");
-    if (this.participante(nombreLimpio) !== undefined) throw new Error(`${nombreLimpio} ya está en el grupo`);
+    if (this._hayAlguienLlamado(nombreLimpio)) throw new Error(`${nombreLimpio} ya está en el grupo`);
     this._asertarQueNoEsAnteriorAlUltimoMovimiento("El ingreso", fecha);
 
     const participante = new Participante(this._participantes.length + 1, nombreLimpio, fecha);
@@ -155,20 +155,9 @@ export class Grupo {
     });
   }
 
-  participante(nombre: string): Participante | undefined {
-    return this._participantes.find((participante) => participante.nombre() === nombre);
-  }
-
   participanteNumero(numero: number): Participante {
     const participante = this._participantes.find((participante) => participante.numero() === numero);
     if (participante === undefined) throw new Error(`No hay un participante número ${numero}`);
-
-    return participante;
-  }
-
-  participanteLlamado(nombre: string): Participante {
-    const participante = this.participante(nombre);
-    if (participante === undefined) throw new Error(`${nombre} no es participante del grupo`);
 
     return participante;
   }
@@ -182,6 +171,10 @@ export class Grupo {
 
   private _desentradaVigente(): number {
     return this.reglas().desentrada();
+  }
+
+  private _hayAlguienLlamado(nombre: string): boolean {
+    return this._participantes.some((participante) => participante.nombre() === nombre);
   }
 
   private _faltanteDeGarantiaDe(participante: Participante): number {
