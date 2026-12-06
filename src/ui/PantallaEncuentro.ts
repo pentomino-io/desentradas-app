@@ -12,11 +12,18 @@ import { porNombre } from "./Orden.ts";
 import { estadoDe } from "./TextoDeEstado.ts";
 
 // Quien ya no participa no está en la lista de asistencia, así que se explica cómo hacerlo volver.
-const avisoDeNombreUsado = (grupo: Grupo, participante: Participante): string => {
+export const avisoDeNombreUsado = (grupo: Grupo, participante: Participante): string => {
   const yaHayAlguien = yaHayAlguienConElNombre(participante.nombre());
   return grupo.quienesYaNoParticipan().includes(participante)
     ? `${yaHayAlguien}, que ya no participa. Para que vuelva, usá Reingresar en Participantes.`
     : `${yaHayAlguien}.`;
+};
+
+export const avisoDeAusentes = (ausentes: readonly Participante[]): string => {
+  if (ausentes.length === 0) return "Nadie queda ausente.";
+
+  const nombres = ausentes.toSorted(porNombre).map((ausente) => ausente.nombre());
+  return `Quedan ausentes: ${nombres.join(", ")}.`;
 };
 
 export class PantallaEncuentro {
@@ -162,18 +169,12 @@ export class PantallaEncuentro {
   }
 
   private _pedirConfirmacion(): void {
-    const ausentes = this._entorno
-      .aplicacion()
-      .ausentesEnPlanillaDeAsistencia()
-      .toSorted(porNombre)
-      .map((ausente) => ausente.nombre());
-    const aviso = ausentes.length === 0 ? "Nadie queda ausente." : `Quedan ausentes: ${ausentes.join(", ")}.`;
     new Dialogo(
       this._entorno,
       "Guardar encuentro",
       [
         crear("p", {}, `Se va a guardar el encuentro con fecha ${fechaYHora(this._entorno.ahora())}.`),
-        crear("p", {}, aviso),
+        crear("p", {}, avisoDeAusentes(this._entorno.aplicacion().ausentesEnPlanillaDeAsistencia())),
       ],
       "Guardar",
       () => {

@@ -23,7 +23,7 @@ const explicacionDeLaTolerancia = "Quienes falten más veces dejan de aparecer e
 const participantes = (cantidad: number, singular: string, plural: string): string =>
   cantidad === 1 ? `1 participante ${singular}` : `${cantidad} participantes ${plural}`;
 
-const efectosEnLaPlata = (efectos: readonly CambioDeGarantia[]): string[] => {
+export const efectosEnLaPlata = (efectos: readonly CambioDeGarantia[]): string[] => {
   const quedanConSaldoAFavor = efectos.filter((cambio) => cambio.monto() > 0).length;
   const loCubrenConSuSaldoAFavor = efectos.filter((cambio) => cambio.loCubreSuSaldoAFavor()).length;
   const pagan = efectos.length - quedanConSaldoAFavor - loCubrenConSuSaldoAFavor;
@@ -46,7 +46,7 @@ const cambiosEntre = (vigentes: Reglas, nuevas: Reglas): string[] => {
   return cambios;
 };
 
-const descripcionDelCambio = (grupo: Grupo, reglas: Reglas): string[] => {
+export const descripcionDelCambio = (grupo: Grupo, reglas: Reglas): string[] => {
   const cambios = cambiosEntre(grupo.reglas(), reglas);
   if (cambios.length === 0) return ["Las reglas quedan iguales."];
 

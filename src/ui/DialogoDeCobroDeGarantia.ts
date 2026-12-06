@@ -30,10 +30,10 @@ const avisoDeCompletarLaGarantia = (cobro: Cobro, desentrada: number): string =>
   return `${faltante} Hay que cobrarle ${monto(cobro.monto())} en efectivo. Los otros ${monto(cobro.montoDeSaldoAFavor())} salen de su saldo a favor.`;
 };
 
-const avisoDeCobro = (cobro: Cobro, situacion: Situacion, desentrada: number): string =>
+export const avisoDeCobro = (cobro: Cobro, situacion: Situacion, desentrada: number): string =>
   situacion === "inactivo" ? cobroDeLaGarantia(cobro) : avisoDeCompletarLaGarantia(cobro, desentrada);
 
-const registroDelCobro = (cobro: Cobro): string => {
+export const registroDelCobro = (cobro: Cobro): string => {
   if (cobro.loCubreElSaldoAFavor()) return "Marcar como cobrado (desde saldo a favor)";
 
   return `Marcar como cobrado (${monto(cobro.monto())})`;

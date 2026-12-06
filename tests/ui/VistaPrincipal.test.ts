@@ -61,15 +61,6 @@ const almacenamientosConGarantiasIncompletas = () => {
   return almacenamientos;
 };
 
-const almacenamientosConAnaInactivaConSaldoAFavor = () => {
-  const almacenamientos = almacenamientosConGrupoSinParticipantes();
-  const aplicacion = nuevaAplicacion(almacenamientos);
-  ["ana", "beto", "carla"].forEach((nombre) => ingresarCobrandoLaGarantia(aplicacion, nombre, dia(1)));
-  registrarEncuentroEntre(aplicacion, dia(2), ["ana", "beto"], ["carla"]); // ana recibe 500
-  registrarEncuentroEntre(aplicacion, dia(3), ["beto"], ["ana"]);
-  return almacenamientos;
-};
-
 const almacenamientosConAnaFueraDeLaTolerancia = () => {
   const almacenamientos = almacenamientosConAnaInactiva();
   const aplicacion = nuevaAplicacion(almacenamientos);
@@ -369,26 +360,13 @@ describe("VistaPrincipal", () => {
       expect(preguntaLaTolerancia).toBe(false);
     });
 
-    it.each([
-      {
-        caso: "son de una versión anterior",
-        guardado: JSON.stringify({ version: 1, comandos: [] }),
-        aviso:
-          "Los datos guardados son de una versión anterior de la app, y no se pueden usar. Ponete en contacto con los desarrolladores.",
-      },
-      {
-        caso: "no se pueden leer",
-        guardado: "esto no es JSON",
-        aviso: avisoDeLaCargaFallida,
-      },
-    ])("si los datos guardados $caso, el formulario inicial dice qué hacer", ({ guardado, aviso }) => {
-      const almacenamientos = nuevosAlmacenamientos();
-      almacenamientos.bitacora.guardar(guardado);
+    it("si los datos guardados no se pueden leer, el formulario inicial dice qué hacer", () => {
+      const almacenamientos = almacenamientosQueNoSePuedenLeer();
 
       montar(almacenamientos);
 
       expect(pantallaActual()).toBe("Crear el grupo");
-      expect(hayElementoConTexto("[role=alert]", aviso)).toBe(true);
+      expect(hayElementoConTexto("[role=alert]", avisoDeLaCargaFallida)).toBe(true);
     });
 
     it("en vez de crear el grupo se puede cargar un archivo de grupo, sin confirmar porque no hay nada que reemplazar", async () => {
@@ -684,22 +662,6 @@ describe("VistaPrincipal", () => {
       expect(textoDe(fila("carla").querySelector(".falta")!)).toBe("−$ 500");
     });
 
-    it("a quien tiene saldo a favor que cubre lo que le falta de la garantía se la completa con él, sin cobrarle nada en efectivo", async () => {
-      const almacenamientos = almacenamientosConAnaInactiva(); // beto recibe 334
-      nuevaAplicacion(almacenamientos).cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1300 }));
-      const { aplicacion } = montar(almacenamientos);
-      await navegarA("caja");
-
-      cobrarGarantiaA("beto");
-      expect(textoDe(dialogoAbierto())).toContain(
-        "Le faltan $ 300 para completar la garantía de $ 1.300. Su saldo a favor lo cubre, así que no hay que cobrarle nada en efectivo.",
-      );
-      confirmarDialogo();
-
-      expect(aplicacion.grupo().puedeAsistir(participanteDe(aplicacion, "beto"))).toBe(true);
-      expect(datosDeLaFila(fila("beto"))).toEqual(["beto", "participando", "+$ 34", ""]);
-    });
-
     it("pagar el saldo a favor lo deja en cero y queda entre los movimientos como plata que sale de la caja", async () => {
       const { aplicacion } = montar(almacenamientosConAnaInactiva()); // beto recibe 334
       await navegarA("caja");
@@ -827,14 +789,17 @@ describe("VistaPrincipal", () => {
       expect(casillaDeAsistencia("beto").checked).toBe(true);
     });
 
-    it("la confirmación del registro dice que el encuentro lleva la fecha del momento de registrarlo", () => {
+    it("la confirmación del registro dice que el encuentro lleva la fecha del momento de registrarlo, y nombra a quienes quedan ausentes", () => {
       montar(almacenamientosConAnaInactiva());
       empezarEncuentro();
       casillaDeAsistencia("beto").click();
 
       guardarEncuentro();
 
-      expect(textoDe(dialogoAbierto())).toContain(`Se va a guardar el encuentro con fecha ${fechaYHora(ahora())}.`);
+      expect(parrafosDelDialogo()).toEqual([
+        `Se va a guardar el encuentro con fecha ${fechaYHora(ahora())}.`,
+        "Quedan ausentes: ana, carla, dani.",
+      ]);
     });
 
     it("no se puede registrar el encuentro sin asistentes: en vez de pedir confirmación, lo avisa", () => {
@@ -849,32 +814,6 @@ describe("VistaPrincipal", () => {
       expect(hayDialogoAbierto()).toBe(false);
       expect(aplicacion.tienePlanillaDeAsistencia()).toBe(true);
       expect(aplicacion.grupo().encuentros()).toHaveLength(1);
-    });
-
-    it("la confirmación del registro nombra a los posibles asistentes sin marcar, incluso a un inactivo que no superó la tolerancia", () => {
-      const almacenamientos = almacenamientosConAnaInactiva();
-      const preparacion = nuevaAplicacion(almacenamientos);
-      ingresarCobrandoLaGarantia(preparacion, "eva", dia(2));
-      registrarEncuentroEntre(preparacion, dia(3), ["beto", "carla", "dani"], ["ana", "eva"]);
-      registrarEncuentroEntre(preparacion, dia(4), ["beto", "carla", "dani"], ["ana", "eva"]); // ana supera la tolerancia y eva no
-      montar(almacenamientos);
-
-      empezarEncuentro();
-      casillaDeAsistencia("beto").click();
-      guardarEncuentro();
-
-      expect(textoDe(dialogoAbierto())).toContain("Quedan ausentes: carla, dani, eva.");
-      expect(textoDe(dialogoAbierto())).not.toContain("ana");
-    });
-
-    it("si sólo quedan sin marcar quienes superaron la tolerancia, la confirmación del registro dice que nadie queda ausente", () => {
-      montar(almacenamientosConAnaFueraDeLaTolerancia());
-
-      empezarEncuentro();
-      ["beto", "carla", "dani"].forEach((nombre) => casillaDeAsistencia(nombre).click());
-      guardarEncuentro();
-
-      expect(textoDe(dialogoAbierto())).toContain("Nadie queda ausente.");
     });
 
     it("la lista de asistencia sobrevive a una recarga y vuelve a abrir la pantalla del encuentro", () => {
@@ -927,33 +866,6 @@ describe("VistaPrincipal", () => {
       expect(datosDeLaFila(fila("ana"))).toEqual(["", "ana", "inactivo (1/2 faltas)", ""]);
     });
 
-    it.each([
-      { caso: "alguien que puede asistir", almacenamientos: almacenamientosConAnaInactiva, nombre: "beto" },
-      {
-        caso: "alguien con la garantía incompleta",
-        almacenamientos: almacenamientosConGarantiasIncompletas,
-        nombre: "beto",
-      },
-      { caso: "un inactivo de la lista de asistencia", almacenamientos: almacenamientosConAnaInactiva, nombre: "ana" },
-    ])(
-      "si vino alguien nuevo con el nombre de $caso, pide otro nombre, sin cobrarle nada",
-      ({ almacenamientos, nombre }) => {
-        const { aplicacion } = montar(almacenamientos());
-        const registrados = nombresDeParticipantes(aplicacion);
-        const movimientos = aplicacion.grupo().caja().movimientos().length;
-        empezarEncuentro();
-        registrarNuevoParticipante(nombre);
-
-        confirmarDialogo();
-
-        expect(textoDe(dialogoAbierto().querySelector("[role=alert]")!)).toBe(
-          `Ya hay alguien con el nombre ${nombre}.`,
-        );
-        expect(nombresDeParticipantes(aplicacion)).toEqual(registrados);
-        expect(aplicacion.grupo().caja().movimientos()).toHaveLength(movimientos);
-      },
-    );
-
     it("a quien tiene la garantía incompleta se le cobra la diferencia para habilitarlo, y queda marcado como presente", () => {
       const { aplicacion } = montar(almacenamientosConGarantiasIncompletas());
       empezarEncuentro();
@@ -966,55 +878,6 @@ describe("VistaPrincipal", () => {
       expect(participanteDe(aplicacion, "beto").garantia()).toBe(1500);
       expect(casillaDeAsistencia("beto").checked).toBe(true);
       expect(datosDeLaFila(fila("carla"))).toEqual(["", "carla", "activo (regularizar garantía)", ""]);
-    });
-
-    it("a quien tiene saldo a favor se le cobra la garantía en parte con él, y el resto en efectivo", () => {
-      const { aplicacion } = montar(almacenamientosConAnaInactivaConSaldoAFavor());
-      empezarEncuentro();
-
-      cobrarGarantiaParaHabilitarA("ana");
-      expect(textoDe(dialogoAbierto())).toContain(
-        "Hay que cobrarle $ 500 en efectivo. Los otros $ 500 de la garantía de $ 1.000 salen de su saldo a favor.",
-      );
-      expect(textoDe(botonDeConfirmacion())).toBe("Marcar como cobrado ($ 500)");
-      confirmarDialogo();
-
-      expect(aplicacion.grupo().caja().movimientos().at(-1)?.monto()).toBe(500);
-      expect(casillaDeAsistencia("ana").checked).toBe(true);
-    });
-
-    it("a quien tiene saldo a favor que cubre toda la garantía no se le cobra nada en efectivo", () => {
-      const almacenamientos = almacenamientosConAnaInactivaConSaldoAFavor();
-      nuevaAplicacion(almacenamientos).cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 400 }));
-      const { aplicacion } = montar(almacenamientos);
-      empezarEncuentro();
-
-      cobrarGarantiaParaHabilitarA("ana");
-      expect(textoDe(dialogoAbierto())).toContain(
-        "Su saldo a favor cubre la garantía de $ 400. No hay que cobrarle nada en efectivo.",
-      );
-      expect(textoDe(botonDeConfirmacion())).toBe("Marcar como cobrado (desde saldo a favor)");
-      confirmarDialogo();
-
-      expect(aplicacion.grupo().caja().movimientos()).toHaveLength(3);
-      expect(casillaDeAsistencia("ana").checked).toBe(true);
-    });
-
-    it("a quien tiene la garantía incompleta y saldo a favor se le cobra la diferencia en parte con él", () => {
-      const almacenamientos = almacenamientosConAnaInactiva(); // beto recibe 334
-      nuevaAplicacion(almacenamientos).cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1500 }));
-      const { aplicacion } = montar(almacenamientos);
-      empezarEncuentro();
-
-      cobrarGarantiaParaHabilitarA("beto");
-      expect(textoDe(dialogoAbierto())).toContain(
-        "Le faltan $ 500 para completar la garantía de $ 1.500. Hay que cobrarle $ 166 en efectivo. Los otros $ 334 salen de su saldo a favor.",
-      );
-      expect(textoDe(botonDeConfirmacion())).toBe("Marcar como cobrado ($ 166)");
-      confirmarDialogo();
-
-      expect(aplicacion.grupo().caja().movimientos().at(-1)?.monto()).toBe(166);
-      expect(casillaDeAsistencia("beto").checked).toBe(true);
     });
 
     it("a un presente se le puede pagar su saldo a favor desde el encuentro, con la misma confirmación que en la caja", () => {
@@ -1059,7 +922,7 @@ describe("VistaPrincipal", () => {
       expect([...versiones.querySelectorAll("th")].map(textoDe)).toEqual(["Desde", "Tolerancia", "Desentrada"]);
     });
 
-    it("cambiar las reglas pide confirmar antes, diciendo aparte cuántos tienen que pagar en efectivo para completar la garantía y cuántos quedan con saldo a favor", async () => {
+    it("cambiar las reglas pide confirmar antes, describiendo el cambio de las reglas y, en otro párrafo, sus efectos en la plata", async () => {
       const almacenamientos = almacenamientosConGarantiasIncompletas();
       ingresarCobrandoLaGarantia(nuevaAplicacion(almacenamientos), "eli", dia(3));
       const { aplicacion } = montar(almacenamientos);
@@ -1073,51 +936,6 @@ describe("VistaPrincipal", () => {
         "3 participantes tienen que pagar en efectivo para completar su garantía. 1 participante queda con saldo a favor.",
       ]);
       expect(aplicacion.grupo().reglas().desentrada()).toBe(1500);
-    });
-
-    it("cambiar las reglas avisa cuántos pueden completar la garantía con su saldo a favor", async () => {
-      montar(almacenamientosConAnaInactiva()); // beto recibe 334, carla y dani 333
-      await navegarA("reglas");
-      completar(preguntaDeLaDesentrada, "1334");
-
-      guardarReglas();
-
-      expect(parrafosDelDialogo()).toEqual([
-        "La desentrada pasa de $ 1.000 a $ 1.334.",
-        "2 participantes tienen que pagar en efectivo para completar su garantía. 1 participante puede completarla con su saldo a favor.",
-      ]);
-    });
-
-    it("cambiar las reglas cuando a todos los que deben completar la garantía les alcanza su saldo a favor dice solo cuántos pueden completarla así", async () => {
-      montar(almacenamientosConAnaInactiva()); // beto recibe 334, carla y dani 333
-      await navegarA("reglas");
-      completar(preguntaDeLaDesentrada, "1333");
-
-      guardarReglas();
-
-      expect(parrafosDelDialogo()).toEqual([
-        "La desentrada pasa de $ 1.000 a $ 1.333.",
-        "3 participantes pueden completar su garantía con su saldo a favor.",
-      ]);
-    });
-
-    it("cambiar las reglas sin que nadie tenga que completar la garantía ni quede con saldo a favor solo describe el cambio de las reglas", async () => {
-      montar(almacenamientosConGarantiasIncompletas());
-      await navegarA("reglas");
-      completar("¿Hasta cuántas faltas seguidas sigue apareciendo alguien en la lista de asistencia?", "3");
-
-      guardarReglas();
-
-      expect(textoDe(dialogoAbierto().querySelector("p")!)).toBe("La tolerancia de faltas pasa de 2 a 3.");
-    });
-
-    it("cambiar las reglas por otras iguales avisa que quedan iguales", async () => {
-      montar(almacenamientosConGarantiasIncompletas());
-      await navegarA("reglas");
-
-      guardarReglas();
-
-      expect(textoDe(dialogoAbierto().querySelector("p")!)).toBe("Las reglas quedan iguales.");
     });
 
     it("la tolerancia se cuenta en faltas seguidas y se explica junto a su valor vigente", async () => {
@@ -1298,32 +1116,6 @@ describe("VistaPrincipal", () => {
       expect(almacenamientos.bitacora.leer()).toBe(guardado);
       expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
-
-    it.each([
-      {
-        caso: "anterior de la app",
-        version: 1,
-        explicacion: "Esta copia de seguridad es de una versión anterior de la app, y no se puede importar.",
-      },
-      {
-        caso: "más nueva de la app",
-        version: 5,
-        explicacion:
-          "Esta copia de seguridad es de una versión más nueva de la app. Recargá la página para actualizarla e intentá de nuevo.",
-      },
-    ])(
-      "no se puede importar una copia de seguridad de una versión $caso, y se explica por qué",
-      async ({ version, explicacion }) => {
-        montar(almacenamientosConGrupoSinParticipantes());
-        await navegarA("historial");
-        importar(JSON.stringify({ version, comandos: [] }));
-        await vi.waitFor(() => dialogoAbierto());
-
-        confirmarDialogo();
-
-        expect(dialogoAbierto().querySelector("[role=alert]")!.firstChild?.textContent).toBe(explicacion);
-      },
-    );
 
     it("si no se puede leer el archivo elegido para importar, pide elegirlo de nuevo", async () => {
       montar(almacenamientosConGrupoSinParticipantes());
