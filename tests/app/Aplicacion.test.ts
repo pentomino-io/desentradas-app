@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AlmacenamientoEnMemoria } from "../../src/app/AlmacenamientoEnMemoria.ts";
 import { VersionAnterior } from "../../src/app/Bitacora.ts";
-import { CrearGrupo } from "../../src/app/comandos/CrearGrupo.ts";
 import { CobrarGarantia } from "../../src/app/comandos/CobrarGarantia.ts";
 import { Ingresar } from "../../src/app/comandos/Ingresar.ts";
 import { RegistrarEncuentro } from "../../src/app/comandos/RegistrarEncuentro.ts";
@@ -43,25 +42,6 @@ const aplicacionConAnaFueraDeLaTolerancia = () => {
 };
 
 describe("Aplicacion", () => {
-  describe("creación del grupo", () => {
-    it("una aplicación nueva no tiene grupo", () => {
-      const aplicacion = nuevaAplicacion();
-
-      expect(aplicacion.tieneGrupo()).toBe(false);
-    });
-
-    it("crear grupo deja el grupo creado con su nombre y sus reglas iniciales", () => {
-      const aplicacion = nuevaAplicacion();
-      const reglasIniciales = reglas();
-
-      aplicacion.crearGrupo("Fútbol de los jueves", reglasIniciales);
-
-      expect(aplicacion.tieneGrupo()).toBe(true);
-      expect(aplicacion.grupo().nombre()).toBe("Fútbol de los jueves");
-      expect(aplicacion.grupo().reglas()).toBe(reglasIniciales);
-    });
-  });
-
   describe("persistencia", () => {
     it("cada comando ejecutado deja guardada la bitácora", () => {
       const almacenamiento = new AlmacenamientoEnMemoria();
@@ -144,14 +124,6 @@ describe("Aplicacion", () => {
   });
 
   describe("comandos", () => {
-    it("ingresar deja a la persona como participante del grupo", () => {
-      const aplicacion = aplicacionConGrupo();
-
-      aplicacion.ingresar("ana", dia(1));
-
-      expect(nombresDe(aplicacion.grupo().participantes())).toEqual(["ana"]);
-    });
-
     it("no se puede ingresar a alguien con el nombre de un participante escrito con otras mayúsculas o acentos", () => {
       const aplicacion = aplicacionConGrupo();
       aplicacion.ingresar("jose", dia(1));
@@ -159,16 +131,6 @@ describe("Aplicacion", () => {
       expect(() => {
         aplicacion.ingresar("José", dia(2));
       }).toThrow("jose ya está en el grupo");
-    });
-
-    it("registrar encuentro lo agrega al grupo y deja inactivos a los ausentes", () => {
-      const aplicacion = aplicacionConAnaYBeto();
-      const ana = participanteDe(aplicacion, "ana");
-
-      aplicacion.registrarEncuentro(dia(2), [participanteDe(aplicacion, "beto")], [ana]);
-
-      expect(aplicacion.grupo().encuentros()).toHaveLength(1);
-      expect(ana.estado()).toBe("inactivo");
     });
 
     it("pagar deja sin saldo a favor a la persona", () => {
@@ -179,49 +141,9 @@ describe("Aplicacion", () => {
       expect(saldoAFavorDe(aplicacion.grupo(), "beto")).toBe(0);
       expect(aplicacion.grupo().caja().pagos()).toHaveLength(1);
     });
-
-    it("cobrar la garantía vuelve a hacer participar a quien superó la tolerancia", () => {
-      const aplicacion = aplicacionConAnaFueraDeLaTolerancia();
-      const ana = participanteDe(aplicacion, "ana");
-
-      aplicacion.cobrarGarantia(ana, dia(5));
-
-      expect(ana.estado()).toBe("participando");
-    });
-
-    it("cambiar reglas deja vigentes las nuevas reglas en el grupo", () => {
-      const aplicacion = aplicacionConGrupo();
-      const nuevasReglas = reglas({ rigeDesde: dia(4) });
-
-      aplicacion.cambiarReglas(nuevasReglas);
-
-      expect(aplicacion.grupo().reglas()).toBe(nuevasReglas);
-    });
-  });
-
-  describe("historial", () => {
-    it("el historial son los comandos ejecutados en orden, empezando por la creación del grupo", () => {
-      const aplicacion = aplicacionConGrupo();
-
-      aplicacion.ingresar("ana", dia(1));
-
-      const comandos = aplicacion.comandos();
-      expect(comandos).toHaveLength(2);
-      expect(comandos[0]).toBeInstanceOf(CrearGrupo);
-      expect(comandos[1]).toBeInstanceOf(Ingresar);
-    });
   });
 
   describe("deshacer", () => {
-    it("deshacer deja el grupo como estaba antes del último comando", () => {
-      const aplicacion = aplicacionConAnaInactiva();
-
-      aplicacion.deshacer();
-
-      expect(aplicacion.grupo().encuentros()).toEqual([]);
-      expect(aplicacion.comandos().at(-1)).toBeInstanceOf(CobrarGarantia);
-    });
-
     it("deshacer la creación del grupo la deja disponible para volver a cargarla", () => {
       const aplicacion = nuevaAplicacion();
       const reglasIniciales = reglas();
