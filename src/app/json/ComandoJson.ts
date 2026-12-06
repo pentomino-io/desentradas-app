@@ -5,7 +5,7 @@ import { CobrarGarantia } from "../comandos/CobrarGarantia.ts";
 import { RegistrarEncuentro } from "../comandos/RegistrarEncuentro.ts";
 import { Pagar } from "../comandos/Pagar.ts";
 import { CambiarReglas } from "../comandos/CambiarReglas.ts";
-import { type Objeto, objeto, segunTipo } from "./Campos.ts";
+import { formatoInvalido, type Objeto, objeto, texto } from "./Campos.ts";
 import type { ReglasJson } from "./ReglasJson.ts";
 
 export type ComandoJson =
@@ -25,5 +25,10 @@ const lectores: Record<ComandoJson["tipo"], (campos: Objeto) => Comando> = {
   "cambiar reglas": CambiarReglas.desdeJson,
 };
 
-export const comandoDesdeJson = (json: unknown): Comando =>
-  segunTipo(objeto(json, "El comando"), lectores, "comando desconocido");
+export const comandoDesdeJson = (json: unknown): Comando => {
+  const campos = objeto(json, "El comando");
+  const tipo = texto(campos, "tipo");
+  if (!Object.hasOwn(lectores, tipo)) throw formatoInvalido(`comando desconocido "${tipo}"`);
+
+  return lectores[tipo as ComandoJson["tipo"]](campos);
+};

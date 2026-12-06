@@ -51,14 +51,14 @@ export class Bitacora {
   }
 
   deshacer(): Comando {
-    if (!this.puedeDeshacer()) throw new Error("No hay nada que deshacer");
+    if (!this._puedeDeshacer()) throw new Error("No hay nada que deshacer");
 
     const deshecho = this._comandos.pop()!;
     this._reconstruirElGrupo();
     return deshecho;
   }
 
-  puedeDeshacer(): boolean {
+  private _puedeDeshacer(): boolean {
     return this._comandos.length > 0;
   }
 

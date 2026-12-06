@@ -1,8 +1,8 @@
 import type { Asistencia, Comando } from "../app/Comando.ts";
-import { fechaYHora } from "../app/Formato.ts";
 import { Dialogo, mostrarEnDialogo } from "./Dialogo.ts";
 import { alerta, boton, crear, descargar, fila, intentar, tabla } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
+import { fechaYHora } from "./Formato.ts";
 import { Importacion } from "./Importacion.ts";
 import { porNombre } from "./Orden.ts";
 

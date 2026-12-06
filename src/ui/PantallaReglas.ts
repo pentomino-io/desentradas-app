@@ -1,10 +1,10 @@
-import { fechaYHora, monto } from "../app/Formato.ts";
 import type { Grupo } from "../models/Grupo.ts";
 import type { Reglas } from "../models/Reglas.ts";
 import type { CambioDeGarantia } from "../models/CambioDeGarantia.ts";
 import { Dialogo } from "./Dialogo.ts";
 import { alerta, botonDeEnvio, crear, desplegable, fila, formulario, intentar, tabla } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
+import { fechaYHora, monto } from "./Formato.ts";
 import { camposDeReglas, reglasDesde } from "./FormularioDeReglas.ts";
 
 const faltasSeguidas = (cantidad: number): string =>

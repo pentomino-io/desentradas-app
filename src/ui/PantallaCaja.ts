@@ -1,4 +1,3 @@
-import { fechaYHora, monto, montoConSigno } from "../app/Formato.ts";
 import type { Movimiento } from "../models/Movimiento.ts";
 import type { Participante } from "../models/Participante.ts";
 import type { Saldo } from "../models/Saldo.ts";
@@ -6,6 +5,7 @@ import { DialogoDePagoDeSaldoAFavor } from "./DialogoDePagoDeSaldoAFavor.ts";
 import { DialogoDeCobroDeGarantia, tituloDelCobroDeLaGarantiaA } from "./DialogoDeCobroDeGarantia.ts";
 import { boton, crear, desplegable, fila, type Hijo, tablaConFilaDePie, tablaOAviso } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
+import { fechaYHora, monto, montoConSigno } from "./Formato.ts";
 import { porNombre } from "./Orden.ts";
 import { situacionDe } from "./TextoDeEstado.ts";
 

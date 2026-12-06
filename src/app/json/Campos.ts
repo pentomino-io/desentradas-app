@@ -63,15 +63,3 @@ export const numeros = (objeto: Objeto, campo: string): number[] => {
 
   return valor;
 };
-
-export const segunTipo = <T>(
-  objeto: Objeto,
-  lectores: Record<string, (campos: Objeto) => T>,
-  mensajeSiNoHayLector: string,
-): T => {
-  const tipo = texto(objeto, "tipo");
-  const lector = Object.hasOwn(lectores, tipo) ? lectores[tipo] : undefined;
-  if (lector === undefined) throw formatoInvalido(`${mensajeSiNoHayLector} "${tipo}"`);
-
-  return lector(objeto);
-};

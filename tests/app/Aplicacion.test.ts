@@ -284,17 +284,6 @@ describe("Aplicacion", () => {
 
       expect(almacenamiento.leer()).toBe(aplicacion.exportar());
     });
-
-    it("se puede deshacer mientras haya comandos, incluida la creación del grupo", () => {
-      const aplicacion = aplicacionConGrupo();
-      expect(aplicacion.puedeDeshacer()).toBe(true);
-
-      aplicacion.deshacer();
-
-      expect(aplicacion.tieneGrupo()).toBe(false);
-      expect(aplicacion.puedeDeshacer()).toBe(false);
-      expect(aplicacion.comandos()).toEqual([]);
-    });
   });
 
   describe("planilla de asistencia", () => {

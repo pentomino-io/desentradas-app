@@ -138,10 +138,6 @@ export class Aplicacion {
     return this._porQueNoHayGrupo instanceof CrearGrupo ? this._porQueNoHayGrupo : undefined;
   }
 
-  puedeDeshacer(): boolean {
-    return this._bitacora.puedeDeshacer();
-  }
-
   comandos(): readonly Comando[] {
     return this._bitacora.comandos();
   }

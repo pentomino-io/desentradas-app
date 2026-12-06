@@ -94,16 +94,9 @@ describe("Bitacora", () => {
     it("no se puede deshacer en una bitácora vacía", () => {
       const bitacora = new Bitacora(desempate);
 
-      expect(bitacora.puedeDeshacer()).toBe(false);
       expect(() => {
         bitacora.deshacer();
       }).toThrow("No hay nada que deshacer");
-    });
-
-    it("se puede deshacer mientras quede algún comando", () => {
-      const bitacora = bitacoraConGrupo();
-
-      expect(bitacora.puedeDeshacer()).toBe(true);
     });
 
     it("después de deshacer, el grupo y sus participantes son objetos nuevos", () => {

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AlmacenamientoEnMemoria } from "../../src/app/AlmacenamientoEnMemoria.ts";
 import type { Aplicacion } from "../../src/app/Aplicacion.ts";
-import { fechaYHora } from "../../src/app/Formato.ts";
+import { fechaYHora } from "../../src/ui/Formato.ts";
 import { type NombreDePantalla, VistaPrincipal } from "../../src/ui/VistaPrincipal.ts";
 import {
   ahora,

@@ -1,4 +1,3 @@
-import { fechaYHora, monto } from "../app/Formato.ts";
 import type { PlanillaDeAsistencia } from "../app/PlanillaDeAsistencia.ts";
 import type { Grupo } from "../models/Grupo.ts";
 import type { Participante } from "../models/Participante.ts";
@@ -6,8 +5,9 @@ import { Dialogo, mostrarEnDialogo } from "./Dialogo.ts";
 import { DialogoDeCobroDeGarantia, tituloDelCobroDeLaGarantiaA } from "./DialogoDeCobroDeGarantia.ts";
 import { DialogoDePagoDeSaldoAFavor } from "./DialogoDePagoDeSaldoAFavor.ts";
 import { DialogoDeRegistro, yaHayAlguienConElNombre } from "./DialogoDeRegistro.ts";
-import { alerta, boton, botonDeEnvio, crear, fila, formulario, type Hijo, tablaOAviso } from "./dom.ts";
+import { boton, botonDeEnvio, crear, fila, formulario, type Hijo, tablaOAviso } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
+import { fechaYHora, monto } from "./Formato.ts";
 import { porNombre } from "./Orden.ts";
 import { estadoDe } from "./TextoDeEstado.ts";
 
@@ -21,11 +21,9 @@ const avisoDeNombreUsado = (grupo: Grupo, participante: Participante): string =>
 
 export class PantallaEncuentro {
   private _entorno: Entorno;
-  private _errores: HTMLOutputElement;
 
   constructor(entorno: Entorno) {
     this._entorno = entorno;
-    this._errores = alerta();
   }
 
   elemento(): HTMLElement {
@@ -47,7 +45,6 @@ export class PantallaEncuentro {
     return formulario(
       () => this._registrar(),
       ...this._tablaDeAsistencia(),
-      this._errores,
       crear(
         "p",
         {},

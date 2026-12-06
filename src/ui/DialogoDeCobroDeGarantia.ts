@@ -1,9 +1,9 @@
-import { monto } from "../app/Formato.ts";
 import type { Grupo } from "../models/Grupo.ts";
 import type { Participante } from "../models/Participante.ts";
 import { Dialogo } from "./Dialogo.ts";
 import { crear } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
+import { monto } from "./Formato.ts";
 
 export const tituloDelCobroDeLaGarantiaA = (nombre: string): string => `Cobrar la garantía a ${nombre}`;
 
