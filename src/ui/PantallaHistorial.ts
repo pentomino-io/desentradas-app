@@ -58,7 +58,7 @@ export class PantallaHistorial {
       {},
       encuentro !== undefined && boton("Ver", () => this._verAsistencia(encuentro)),
       " ",
-      esElUltimo && boton("Deshacer", () => this._deshacer(comando)),
+      esElUltimo && boton("Deshacer", () => this._deshacer(encuentro !== undefined)),
     );
   }
 
@@ -75,8 +75,7 @@ export class PantallaHistorial {
     );
   }
 
-  private _deshacer(comando: Comando): void {
-    const restauraLaAsistencia = comando.encuentro(this._entorno.grupo()) !== undefined;
+  private _deshacer(restauraLaAsistencia: boolean): void {
     const deshacer = () => {
       this._entorno.aplicacion().deshacer();
       if (restauraLaAsistencia) this._entorno.irAlEncuentro();
