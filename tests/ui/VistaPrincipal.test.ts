@@ -4,7 +4,15 @@ import { AlmacenamientoEnMemoria } from "../../src/app/AlmacenamientoEnMemoria.t
 import type { Aplicacion } from "../../src/app/Aplicacion.ts";
 import { fechaYHora } from "../../src/app/Formato.ts";
 import { type NombreDePantalla, VistaPrincipal } from "../../src/ui/VistaPrincipal.ts";
-import { ahora, aplicacionConGrupo, ingresarCobrandoLaGarantia, nuevaAplicacion } from "../app/factories.ts";
+import {
+  ahora,
+  aplicacionConGrupo,
+  ingresarCobrandoLaGarantia,
+  nombresDe,
+  nuevaAplicacion,
+  participanteDe,
+  registrarEncuentroEntre,
+} from "../app/factories.ts";
 import { dia, reglas, saldoAFavorDe } from "../models/factories.ts";
 
 const explicacionDeLaDesentrada =
@@ -34,21 +42,22 @@ const almacenamientosConAnaInactiva = () => {
   const almacenamientos = almacenamientosConGrupoSinParticipantes();
   const aplicacion = nuevaAplicacion(almacenamientos);
   ["ana", "beto", "carla", "dani"].forEach((nombre) => ingresarCobrandoLaGarantia(aplicacion, nombre, dia(1)));
-  aplicacion.registrarEncuentro(dia(2), ["beto", "carla", "dani"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(2), ["beto", "carla", "dani"], ["ana"]);
   return almacenamientos;
 };
 
 const almacenamientosConAnaInactivaYUnaPlanillaCon = (presentes: string[]) => {
   const almacenamientos = almacenamientosConAnaInactiva();
-  const planilla = nuevaAplicacion(almacenamientos).empezarPlanillaDeAsistencia();
-  presentes.forEach((nombre) => planilla.marcarComoPresente(nombre));
+  const aplicacion = nuevaAplicacion(almacenamientos);
+  const planilla = aplicacion.empezarPlanillaDeAsistencia();
+  presentes.forEach((nombre) => planilla.marcarComoPresente(participanteDe(aplicacion, nombre)));
   return almacenamientos;
 };
 
 const almacenamientosConGarantiasIncompletas = () => {
   const almacenamientos = almacenamientosConAnaInactiva();
   const aplicacion = nuevaAplicacion(almacenamientos);
-  ["beto", "carla", "dani"].forEach((nombre) => aplicacion.pagar(nombre, dia(3)));
+  ["beto", "carla", "dani"].forEach((nombre) => aplicacion.pagar(participanteDe(aplicacion, nombre), dia(3)));
   aplicacion.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1500 }));
   return almacenamientos;
 };
@@ -57,16 +66,16 @@ const almacenamientosConAnaInactivaConSaldoAFavor = () => {
   const almacenamientos = almacenamientosConGrupoSinParticipantes();
   const aplicacion = nuevaAplicacion(almacenamientos);
   ["ana", "beto", "carla"].forEach((nombre) => ingresarCobrandoLaGarantia(aplicacion, nombre, dia(1)));
-  aplicacion.registrarEncuentro(dia(2), ["ana", "beto"], ["carla"]); // ana recibe 500
-  aplicacion.registrarEncuentro(dia(3), ["beto"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(2), ["ana", "beto"], ["carla"]); // ana recibe 500
+  registrarEncuentroEntre(aplicacion, dia(3), ["beto"], ["ana"]);
   return almacenamientos;
 };
 
 const almacenamientosConAnaFueraDeLaTolerancia = () => {
   const almacenamientos = almacenamientosConAnaInactiva();
   const aplicacion = nuevaAplicacion(almacenamientos);
-  aplicacion.registrarEncuentro(dia(3), ["beto", "carla", "dani"], ["ana"]);
-  aplicacion.registrarEncuentro(dia(4), ["beto", "carla", "dani"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(3), ["beto", "carla", "dani"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(4), ["beto", "carla", "dani"], ["ana"]);
   return almacenamientos;
 };
 
@@ -291,7 +300,7 @@ describe("VistaPrincipal", () => {
     const preparacion = nuevaAplicacion(almacenamientos);
     ingresarCobrandoLaGarantia(preparacion, "ana", dia(1));
     ingresarCobrandoLaGarantia(preparacion, "beto", dia(1));
-    [2, 3, 4].forEach((numero) => preparacion.registrarEncuentro(dia(numero), ["beto"], ["ana"])); // ana supera la tolerancia
+    [2, 3, 4].forEach((numero) => registrarEncuentroEntre(preparacion, dia(numero), ["beto"], ["ana"])); // ana supera la tolerancia
     recargar(almacenamientos);
     await navegarA("participantes");
     expect(hayDesplegable(tituloDeQuienesYaNoParticipan)).toBe(true);
@@ -442,7 +451,7 @@ describe("VistaPrincipal", () => {
       hacerClic("Ver encuentro en curso");
 
       expect(pantallaActual()).toBe("Encuentro");
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
 
     it("registrar un participante lo registra con la fecha del momento en que se hace", async () => {
@@ -627,7 +636,7 @@ describe("VistaPrincipal", () => {
 
     it("la caja muestra el saldo a favor de cada uno y el total por pagar, y no muestra garantías a regularizar si no hay ninguna", async () => {
       const almacenamientos = almacenamientosConAnaInactiva(); // beto recibe 334, carla y dani 333
-      nuevaAplicacion(almacenamientos).registrarEncuentro(dia(3), ["dani", "carla"], ["ana", "beto"]); // carla y dani reciben 500
+      registrarEncuentroEntre(nuevaAplicacion(almacenamientos), dia(3), ["dani", "carla"], ["ana", "beto"]); // carla y dani reciben 500
       montar(almacenamientos);
 
       await navegarA("caja");
@@ -710,7 +719,8 @@ describe("VistaPrincipal", () => {
 
     it("los movimientos terminan con su total, lo cobrado menos lo pagado", async () => {
       const almacenamientos = almacenamientosConAnaInactiva(); // se cobraron 4 garantías de 1000 y beto recibe 334
-      nuevaAplicacion(almacenamientos).pagar("beto", dia(3));
+      const preparacion = nuevaAplicacion(almacenamientos);
+      preparacion.pagar(participanteDe(preparacion, "beto"), dia(3));
       montar(almacenamientos);
 
       await navegarA("caja");
@@ -846,8 +856,8 @@ describe("VistaPrincipal", () => {
       const almacenamientos = almacenamientosConAnaInactiva();
       const preparacion = nuevaAplicacion(almacenamientos);
       ingresarCobrandoLaGarantia(preparacion, "eva", dia(2));
-      preparacion.registrarEncuentro(dia(3), ["beto", "carla", "dani"], ["ana", "eva"]);
-      preparacion.registrarEncuentro(dia(4), ["beto", "carla", "dani"], ["ana", "eva"]); // ana supera la tolerancia y eva no
+      registrarEncuentroEntre(preparacion, dia(3), ["beto", "carla", "dani"], ["ana", "eva"]);
+      registrarEncuentroEntre(preparacion, dia(4), ["beto", "carla", "dani"], ["ana", "eva"]); // ana supera la tolerancia y eva no
       montar(almacenamientos);
 
       empezarEncuentro();
@@ -1163,7 +1173,7 @@ describe("VistaPrincipal", () => {
         "Hay un encuentro empezado. Sus marcas de asistencia se van a reemplazar por las del encuentro deshecho.",
       );
       expect(aplicacion.grupo().encuentros()).toHaveLength(1);
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
 
     it("confirmar que se deshace el encuentro reemplaza la lista de asistencia empezada por la del encuentro deshecho", async () => {
@@ -1188,7 +1198,7 @@ describe("VistaPrincipal", () => {
 
       expect(hayDialogoAbierto()).toBe(false);
       expect(aplicacion.grupo().encuentros()).toHaveLength(1);
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
       expect(pantallaActual()).toBe("Historial");
     });
 
@@ -1206,7 +1216,8 @@ describe("VistaPrincipal", () => {
 
     it("deshacer un comando que no es un registro de encuentro, con una lista de asistencia empezada, no pide confirmación y sigue en el historial", async () => {
       const almacenamientos = almacenamientosConAnaInactivaYUnaPlanillaCon(["beto"]);
-      nuevaAplicacion(almacenamientos).cobrarGarantia("ana", dia(3));
+      const preparacion = nuevaAplicacion(almacenamientos);
+      preparacion.cobrarGarantia(participanteDe(preparacion, "ana"), dia(3));
       montar(almacenamientos);
       await navegarA("historial");
 
@@ -1219,7 +1230,8 @@ describe("VistaPrincipal", () => {
 
     it("deshacer un comando que no es un registro de encuentro, sin lista de asistencia empezada, sigue en el historial", async () => {
       const almacenamientos = almacenamientosConAnaInactiva();
-      nuevaAplicacion(almacenamientos).cobrarGarantia("ana", dia(3));
+      const preparacion = nuevaAplicacion(almacenamientos);
+      preparacion.cobrarGarantia(participanteDe(preparacion, "ana"), dia(3));
       montar(almacenamientos);
       await navegarA("historial");
 
@@ -1285,7 +1297,7 @@ describe("VistaPrincipal", () => {
       );
       expect(textoDe(error.querySelector("small")!)).toBe("Formato inválido: el texto no es JSON");
       expect(almacenamientos.bitacora.leer()).toBe(guardado);
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
 
     it.each([

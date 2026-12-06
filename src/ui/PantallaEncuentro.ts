@@ -8,7 +8,7 @@ import { DialogoDePagoDeSaldoAFavor } from "./DialogoDePagoDeSaldoAFavor.ts";
 import { DialogoDeRegistro, yaHayAlguienConElNombre } from "./DialogoDeRegistro.ts";
 import { alerta, boton, botonDeEnvio, crear, fila, formulario, type Hijo, tablaOAviso } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
-import { alfabetico, porNombre } from "./Orden.ts";
+import { porNombre } from "./Orden.ts";
 import { estadoDe } from "./TextoDeEstado.ts";
 
 // Quien ya no participa no está en la lista de asistencia, así que se explica cómo hacerlo volver.
@@ -98,18 +98,17 @@ export class PantallaEncuentro {
       name: "asistentes",
       value: nombre,
       "aria-label": `Presente ${nombre}`,
-      checked: this._planillaDeAsistencia().asiste(nombre),
+      checked: this._planillaDeAsistencia().asiste(participante),
       disabled: !this._entorno.grupo().puedeAsistir(participante),
-      onchange: () => this._marcar(nombre, casilla.checked),
+      onchange: () => this._marcar(participante, casilla.checked),
     });
     return fila(casilla, nombre, estadoDe(this._entorno.grupo(), participante), this._accionDe(participante));
   }
 
   private _accionDe(participante: Participante): HTMLElement | false {
-    const nombre = participante.nombre();
     if (!this._entorno.grupo().puedeAsistir(participante))
       return boton("Cobrar garantía y habilitar", () => this._abrirCobro(participante));
-    if (!this._planillaDeAsistencia().asiste(nombre)) return false;
+    if (!this._planillaDeAsistencia().asiste(participante)) return false;
 
     const saldoAFavor = this._entorno.grupo().caja().saldoAFavorDe(participante);
     return saldoAFavor > 0 && boton(`Pagarle ${monto(saldoAFavor)}`, () => this._pagar(participante));
@@ -123,24 +122,23 @@ export class PantallaEncuentro {
     return this._entorno.aplicacion().planillaDeAsistencia();
   }
 
-  private _marcar(nombre: string, asiste: boolean): void {
+  private _marcar(participante: Participante, asiste: boolean): void {
     if (asiste) {
-      this._planillaDeAsistencia().marcarComoPresente(nombre);
+      this._planillaDeAsistencia().marcarComoPresente(participante);
     } else {
-      this._planillaDeAsistencia().desmarcarComoPresente(nombre);
+      this._planillaDeAsistencia().desmarcarComoPresente(participante);
     }
     this._entorno.refrescar();
   }
 
   private _abrirCobro(participante: Participante): void {
-    const nombre = participante.nombre();
-    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(nombre), () =>
-      this._cobrarGarantia(nombre),
+    new DialogoDeCobroDeGarantia(this._entorno, participante, tituloDelCobroDeLaGarantiaA(participante.nombre()), () =>
+      this._cobrarGarantia(participante),
     ).abrir();
   }
 
-  private _cobrarGarantia(nombre: string): void {
-    this._entorno.aplicacion().cobrarGarantiaAAsistente(nombre, this._entorno.ahora());
+  private _cobrarGarantia(participante: Participante): void {
+    this._entorno.aplicacion().cobrarGarantiaAAsistente(participante, this._entorno.ahora());
   }
 
   private _pagar(participante: Participante): void {
@@ -167,7 +165,11 @@ export class PantallaEncuentro {
   }
 
   private _pedirConfirmacion(): void {
-    const ausentes = this._entorno.aplicacion().ausentesEnPlanillaDeAsistencia().toSorted(alfabetico);
+    const ausentes = this._entorno
+      .aplicacion()
+      .ausentesEnPlanillaDeAsistencia()
+      .toSorted(porNombre)
+      .map((ausente) => ausente.nombre());
     const aviso = ausentes.length === 0 ? "Nadie queda ausente." : `Quedan ausentes: ${ausentes.join(", ")}.`;
     new Dialogo(
       this._entorno,

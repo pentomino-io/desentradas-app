@@ -54,7 +54,7 @@ export class DialogoDeCobroDeGarantia extends Dialogo {
     entorno: Entorno,
     participante: Participante,
     titulo: string,
-    cobrar = () => entorno.aplicacion().cobrarGarantia(participante.nombre(), entorno.ahora()),
+    cobrar = () => entorno.aplicacion().cobrarGarantia(participante, entorno.ahora()),
   ) {
     const aviso = crear("p", {}, avisoDeCobro(entorno.grupo(), participante));
     super(entorno, titulo, [aviso], registroDelCobroA(entorno.grupo(), participante), cobrar);

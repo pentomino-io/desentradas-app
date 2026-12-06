@@ -35,7 +35,8 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   alDeshacerse(aplicacion: Aplicacion): void {
-    aplicacion.restaurarPlanillaDeAsistencia(this._asistentes);
+    const grupo = aplicacion.grupo();
+    aplicacion.restaurarPlanillaDeAsistencia(this._asistentes.map((nombre) => grupo.participanteLlamado(nombre)));
   }
 
   describir(): string {

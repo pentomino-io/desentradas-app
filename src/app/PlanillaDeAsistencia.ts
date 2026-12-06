@@ -1,54 +1,70 @@
 import type { Almacenamiento } from "./Almacenamiento.ts";
 import { json, objeto, textos } from "./json/Campos.ts";
+import type { Grupo } from "../models/Grupo.ts";
+import type { Participante } from "../models/Participante.ts";
 
 export class PlanillaDeAsistencia {
   private _almacenamiento: Almacenamiento;
+  private _grupoVigente: () => Grupo;
   private _asistentes: Set<string>;
 
-  static guardadaEn(almacenamiento: Almacenamiento): PlanillaDeAsistencia | undefined {
+  static guardadaEn(almacenamiento: Almacenamiento, grupoVigente: () => Grupo): PlanillaDeAsistencia | undefined {
     const texto = almacenamiento.leer();
     if (texto === undefined) return undefined;
 
     try {
       const campos = objeto(json(texto), "La planilla de asistencia");
-      return new PlanillaDeAsistencia(almacenamiento, textos(campos, "asistentes"));
+      return new PlanillaDeAsistencia(almacenamiento, grupoVigente, textos(campos, "asistentes"));
     } catch {
       almacenamiento.borrar();
       return undefined;
     }
   }
 
-  static nueva(almacenamiento: Almacenamiento, asistentes: Iterable<string>): PlanillaDeAsistencia {
-    const planilla = new PlanillaDeAsistencia(almacenamiento, asistentes);
+  static nueva(
+    almacenamiento: Almacenamiento,
+    grupoVigente: () => Grupo,
+    asistentes: Iterable<Participante>,
+  ): PlanillaDeAsistencia {
+    const nombres = [...asistentes].map((asistente) => asistente.nombre());
+    const planilla = new PlanillaDeAsistencia(almacenamiento, grupoVigente, nombres);
     planilla._guardar();
     return planilla;
   }
 
-  private constructor(almacenamiento: Almacenamiento, asistentes: Iterable<string>) {
+  private constructor(almacenamiento: Almacenamiento, grupoVigente: () => Grupo, nombres: Iterable<string>) {
     this._almacenamiento = almacenamiento;
-    this._asistentes = new Set(asistentes);
+    this._grupoVigente = grupoVigente;
+    this._asistentes = new Set(nombres);
   }
 
-  asistentes(): readonly string[] {
-    return [...this._asistentes];
+  asistentes(): readonly Participante[] {
+    const grupo = this._grupoVigente();
+    return [...this._asistentes].map((nombre) => grupo.participanteLlamado(nombre));
   }
 
-  asiste(nombre: string): boolean {
-    return this._asistentes.has(nombre);
+  asiste(participante: Participante): boolean {
+    return this._asistentes.has(participante.nombre());
   }
 
-  marcarComoPresente(nombre: string): void {
-    this._asistentes.add(nombre);
+  marcarComoPresente(participante: Participante): void {
+    this._asistentes.add(participante.nombre());
     this._guardar();
   }
 
-  desmarcarComoPresente(nombre: string): void {
-    this._asistentes.delete(nombre);
+  desmarcarComoPresente(participante: Participante): void {
+    this._asistentes.delete(participante.nombre());
     this._guardar();
   }
 
-  conservarSoloA(criterio: (nombre: string) => boolean): void {
-    this._asistentes = new Set(this.asistentes().filter(criterio));
+  conservarSoloA(criterio: (participante: Participante) => boolean): void {
+    const grupo = this._grupoVigente();
+    this._asistentes = new Set(
+      [...this._asistentes].filter((nombre) => {
+        const participante = grupo.participante(nombre);
+        return participante !== undefined && criterio(participante);
+      }),
+    );
     this._guardar();
   }
 
@@ -57,6 +73,6 @@ export class PlanillaDeAsistencia {
   }
 
   private _guardar(): void {
-    this._almacenamiento.guardar(JSON.stringify({ asistentes: this.asistentes() }));
+    this._almacenamiento.guardar(JSON.stringify({ asistentes: [...this._asistentes] }));
   }
 }

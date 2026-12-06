@@ -1,5 +1,6 @@
 import { AlmacenamientoEnMemoria } from "../../src/app/AlmacenamientoEnMemoria.ts";
 import { Aplicacion } from "../../src/app/Aplicacion.ts";
+import type { Participante } from "../../src/models/Participante.ts";
 import { desempate, dia, reglas } from "../models/factories.ts";
 
 export const ahora = () => dia(5);
@@ -17,7 +18,25 @@ export const aplicacionConGrupo = (almacenamientos: Almacenamientos = {}) => {
   return aplicacion;
 };
 
+export const participanteDe = (aplicacion: Aplicacion, nombre: string) =>
+  aplicacion.grupo().participanteLlamado(nombre);
+
+export const nombresDe = (participantes: Iterable<Participante>) =>
+  [...participantes].map((participante) => participante.nombre());
+
 export const ingresarCobrandoLaGarantia = (aplicacion: Aplicacion, nombre: string, fecha: Date) => {
   aplicacion.ingresar(nombre, fecha);
-  aplicacion.cobrarGarantia(nombre, fecha);
+  aplicacion.cobrarGarantia(participanteDe(aplicacion, nombre), fecha);
 };
+
+export const registrarEncuentroEntre = (
+  aplicacion: Aplicacion,
+  fecha: Date,
+  asistentes: string[],
+  ausentes: string[],
+) =>
+  aplicacion.registrarEncuentro(
+    fecha,
+    asistentes.map((nombre) => participanteDe(aplicacion, nombre)),
+    ausentes.map((nombre) => participanteDe(aplicacion, nombre)),
+  );

@@ -7,7 +7,15 @@ import { Ingresar } from "../../src/app/comandos/Ingresar.ts";
 import { RegistrarEncuentro } from "../../src/app/comandos/RegistrarEncuentro.ts";
 import { reglasAJson } from "../../src/app/json/ReglasJson.ts";
 import { dia, reglas, saldoAFavorDe } from "../models/factories.ts";
-import { type Almacenamientos, aplicacionConGrupo, ingresarCobrandoLaGarantia, nuevaAplicacion } from "./factories.ts";
+import {
+  type Almacenamientos,
+  aplicacionConGrupo,
+  ingresarCobrandoLaGarantia,
+  nombresDe,
+  nuevaAplicacion,
+  participanteDe,
+  registrarEncuentroEntre,
+} from "./factories.ts";
 
 const aplicacionSinPoderLeerLoGuardado = () => {
   const almacenamiento = new AlmacenamientoEnMemoria();
@@ -24,14 +32,14 @@ const aplicacionConAnaYBeto = (almacenamientos: Almacenamientos = {}) => {
 
 const aplicacionConAnaInactiva = (almacenamientos: Almacenamientos = {}) => {
   const aplicacion = aplicacionConAnaYBeto(almacenamientos);
-  aplicacion.registrarEncuentro(dia(2), ["beto"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(2), ["beto"], ["ana"]);
   return aplicacion;
 };
 
 const aplicacionConAnaFueraDeLaTolerancia = () => {
   const aplicacion = aplicacionConAnaInactiva();
-  aplicacion.registrarEncuentro(dia(3), ["beto"], ["ana"]);
-  aplicacion.registrarEncuentro(dia(4), ["beto"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(3), ["beto"], ["ana"]);
+  registrarEncuentroEntre(aplicacion, dia(4), ["beto"], ["ana"]);
   return aplicacion;
 };
 
@@ -156,17 +164,18 @@ describe("Aplicacion", () => {
 
     it("registrar encuentro lo agrega al grupo y deja inactivos a los ausentes", () => {
       const aplicacion = aplicacionConAnaYBeto();
+      const ana = participanteDe(aplicacion, "ana");
 
-      aplicacion.registrarEncuentro(dia(2), ["beto"], ["ana"]);
+      aplicacion.registrarEncuentro(dia(2), [participanteDe(aplicacion, "beto")], [ana]);
 
       expect(aplicacion.grupo().encuentros()).toHaveLength(1);
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("inactivo");
+      expect(ana.estado()).toBe("inactivo");
     });
 
     it("pagar deja sin saldo a favor a la persona", () => {
       const aplicacion = aplicacionConAnaInactiva();
 
-      aplicacion.pagar("beto", dia(4));
+      aplicacion.pagar(participanteDe(aplicacion, "beto"), dia(4));
 
       expect(saldoAFavorDe(aplicacion.grupo(), "beto")).toBe(0);
       expect(aplicacion.grupo().caja().pagos()).toHaveLength(1);
@@ -174,10 +183,11 @@ describe("Aplicacion", () => {
 
     it("cobrar la garantía vuelve a hacer participar a quien superó la tolerancia", () => {
       const aplicacion = aplicacionConAnaFueraDeLaTolerancia();
+      const ana = participanteDe(aplicacion, "ana");
 
-      aplicacion.cobrarGarantia("ana", dia(5));
+      aplicacion.cobrarGarantia(ana, dia(5));
 
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("participando");
+      expect(ana.estado()).toBe("participando");
     });
 
     it("cambiar reglas deja vigentes las nuevas reglas en el grupo", () => {
@@ -310,19 +320,19 @@ describe("Aplicacion", () => {
     });
 
     it("no se puede empezar una planilla de asistencia ya empezada", () => {
-      const aplicacion = aplicacionConGrupo();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("ana");
+      const aplicacion = aplicacionConAnaYBeto();
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "ana"));
 
       expect(() => {
         aplicacion.empezarPlanillaDeAsistencia();
       }).toThrow("Ya hay una planilla de asistencia empezada");
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["ana"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["ana"]);
     });
 
     it("descartar la planilla de asistencia deja a la aplicación sin planilla y borra lo guardado", () => {
       const almacenamientoDePlanilla = new AlmacenamientoEnMemoria();
-      const aplicacion = aplicacionConGrupo({ planilla: almacenamientoDePlanilla });
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("ana");
+      const aplicacion = aplicacionConAnaYBeto({ planilla: almacenamientoDePlanilla });
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "ana"));
 
       aplicacion.descartarPlanillaDeAsistencia();
 
@@ -332,16 +342,18 @@ describe("Aplicacion", () => {
 
     it("una aplicación nueva sobre el mismo almacenamiento recupera la planilla de asistencia empezada", () => {
       const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
-      aplicacionConGrupo(almacenamientos).empezarPlanillaDeAsistencia().marcarComoPresente("ana");
+      const anterior = aplicacionConAnaYBeto(almacenamientos);
+      anterior.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(anterior, "ana"));
 
       const aplicacion = nuevaAplicacion(almacenamientos);
 
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["ana"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["ana"]);
     });
 
     it("sin un grupo guardado que se pueda leer, se descarta la planilla de asistencia guardada", () => {
       const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
-      aplicacionConGrupo(almacenamientos).empezarPlanillaDeAsistencia().marcarComoPresente("ana");
+      const anterior = aplicacionConAnaYBeto(almacenamientos);
+      anterior.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(anterior, "ana"));
       almacenamientos.bitacora.guardar("esto no es JSON");
 
       const aplicacion = nuevaAplicacion(almacenamientos);
@@ -352,21 +364,22 @@ describe("Aplicacion", () => {
 
     it("registrar el encuentro según la planilla usa la fecha dada y los marcados como asistentes, y descarta la planilla", () => {
       const aplicacion = aplicacionConAnaYBeto();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("beto");
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "beto"));
 
       aplicacion.registrarEncuentroSegunPlanillaDeAsistencia(dia(3));
 
       const [encuentro] = aplicacion.grupo().encuentros();
       expect(encuentro.fecha()).toEqual(dia(3));
-      expect([...encuentro.asistentes()].map((asistente) => asistente.nombre())).toEqual(["beto"]);
+      expect(nombresDe(encuentro.asistentes())).toEqual(["beto"]);
       expect(aplicacion.tienePlanillaDeAsistencia()).toBe(false);
     });
 
     it("registrar el encuentro según la planilla toma como ausentes a los posibles asistentes sin marcar", () => {
       const aplicacion = aplicacionConGrupo();
       ["ana", "beto", "carla"].forEach((nombre) => aplicacion.ingresar(nombre, dia(1)));
-      aplicacion.cobrarGarantia("beto", dia(1));
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("beto");
+      const beto = participanteDe(aplicacion, "beto");
+      aplicacion.cobrarGarantia(beto, dia(1));
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(beto);
 
       aplicacion.registrarEncuentroSegunPlanillaDeAsistencia(dia(3));
 
@@ -376,32 +389,33 @@ describe("Aplicacion", () => {
 
     it("un registro de encuentro que el grupo rechaza deja la planilla como estaba", () => {
       const aplicacion = aplicacionConAnaInactiva();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("beto");
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "beto"));
 
       expect(() => {
         aplicacion.registrarEncuentroSegunPlanillaDeAsistencia(dia(2));
       }).toThrow("El encuentro debe ser posterior al último registrado");
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
 
     it("cobrarle la garantía como asistente a quien superó la tolerancia lo deja participando y marcado como presente", () => {
       const aplicacion = aplicacionConAnaFueraDeLaTolerancia();
+      const ana = participanteDe(aplicacion, "ana");
       aplicacion.empezarPlanillaDeAsistencia();
 
-      aplicacion.cobrarGarantiaAAsistente("ana", dia(5));
+      aplicacion.cobrarGarantiaAAsistente(ana, dia(5));
 
       expect(aplicacion.comandos().at(-1)).toEqual(new CobrarGarantia("ana", dia(5)));
-      expect(aplicacion.grupo().participante("ana")?.estado()).toBe("participando");
-      expect(aplicacion.planillaDeAsistencia().asiste("ana")).toBe(true);
+      expect(ana.estado()).toBe("participando");
+      expect(aplicacion.planillaDeAsistencia().asiste(ana)).toBe(true);
     });
 
     it("los ausentes de la planilla son los posibles asistentes sin marcar, incluso un inactivo que no superó la tolerancia", () => {
       const aplicacion = aplicacionConAnaInactiva();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("beto");
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "beto"));
 
       const ausentes = aplicacion.ausentesEnPlanillaDeAsistencia();
 
-      expect(ausentes).toEqual(["ana"]);
+      expect(nombresDe(ausentes)).toEqual(["ana"]);
     });
 
     it("quien superó la tolerancia de faltas no figura entre los ausentes en la planilla", () => {
@@ -410,7 +424,7 @@ describe("Aplicacion", () => {
 
       const ausentes = aplicacion.ausentesEnPlanillaDeAsistencia();
 
-      expect(ausentes).toEqual(["beto"]);
+      expect(nombresDe(ausentes)).toEqual(["beto"]);
     });
 
     it("no se puede registrar el encuentro según la planilla sin una planilla de asistencia empezada", () => {
@@ -428,35 +442,46 @@ describe("Aplicacion", () => {
 
       aplicacion.deshacer();
 
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
     });
 
     it("deshacer el cobro de la garantía a un asistente lo desmarca, porque vuelve a no poder asistir", () => {
       const aplicacion = aplicacionConAnaInactiva();
       aplicacion.empezarPlanillaDeAsistencia();
-      aplicacion.cobrarGarantiaAAsistente("ana", dia(3));
+      aplicacion.cobrarGarantiaAAsistente(participanteDe(aplicacion, "ana"), dia(3));
 
       aplicacion.deshacer();
 
-      expect(aplicacion.planillaDeAsistencia().asiste("ana")).toBe(false);
+      expect(aplicacion.planillaDeAsistencia().asiste(participanteDe(aplicacion, "ana"))).toBe(false);
     });
 
     it("deshacer no toca las marcas de quienes siguen pudiendo asistir", () => {
       const aplicacion = aplicacionConAnaInactiva();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("beto");
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "beto"));
       aplicacion.ingresar("carla", dia(3));
-      aplicacion.cobrarGarantiaAAsistente("carla", dia(3));
+      aplicacion.cobrarGarantiaAAsistente(participanteDe(aplicacion, "carla"), dia(3));
 
       aplicacion.deshacer();
 
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["beto"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
+    });
+
+    it("después de deshacer, los asistentes de la planilla son los participantes del grupo vigente", () => {
+      const aplicacion = aplicacionConAnaYBeto();
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "beto"));
+      aplicacion.ingresar("carla", dia(3));
+
+      aplicacion.deshacer();
+
+      const [asistente] = aplicacion.planillaDeAsistencia().asistentes();
+      expect(asistente).toBe(participanteDe(aplicacion, "beto"));
     });
 
     it("subir la desentrada desmarca a quienes quedan con la garantía incompleta, porque ya no pueden asistir", () => {
       const aplicacion = aplicacionConAnaYBeto();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("ana");
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "ana"));
       aplicacion.ingresar("carla", dia(3));
-      aplicacion.cobrarGarantiaAAsistente("carla", dia(3));
+      aplicacion.cobrarGarantiaAAsistente(participanteDe(aplicacion, "carla"), dia(3));
 
       aplicacion.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1500 }));
 
@@ -465,7 +490,7 @@ describe("Aplicacion", () => {
 
     it("subir la desentrada desmarca también a quien tiene saldo a favor que cubre lo que le falta, porque tiene que aceptar el cobro", () => {
       const aplicacion = aplicacionConAnaInactiva(); // beto tiene $ 1.000 a favor
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("beto");
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "beto"));
 
       aplicacion.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1500 }));
 
@@ -484,7 +509,8 @@ describe("Aplicacion", () => {
     it("importar una bitácora descarta la planilla", () => {
       const exportado = aplicacionConAnaInactiva().exportar();
       const aplicacion = aplicacionConGrupo();
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("carla");
+      ingresarCobrandoLaGarantia(aplicacion, "carla", dia(1));
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "carla"));
 
       aplicacion.importar(exportado);
 
@@ -553,7 +579,8 @@ describe("Aplicacion", () => {
     it("no se puede importar un texto que no es JSON", () => {
       const almacenamiento = new AlmacenamientoEnMemoria();
       const aplicacion = aplicacionConGrupo({ bitacora: almacenamiento });
-      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente("carla");
+      ingresarCobrandoLaGarantia(aplicacion, "carla", dia(1));
+      aplicacion.empezarPlanillaDeAsistencia().marcarComoPresente(participanteDe(aplicacion, "carla"));
       const exportadoAntes = aplicacion.exportar();
 
       expect(() => {
@@ -561,7 +588,7 @@ describe("Aplicacion", () => {
       }).toThrow(/^Formato inválido/);
       expect(aplicacion.exportar()).toBe(exportadoAntes);
       expect(almacenamiento.leer()).toBe(exportadoAntes);
-      expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual(["carla"]);
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["carla"]);
     });
 
     it("no se puede importar una bitácora con un comando que el grupo rechaza", () => {

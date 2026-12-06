@@ -10,8 +10,12 @@ import { Pagar } from "./comandos/Pagar.ts";
 import { CambiarReglas } from "./comandos/CambiarReglas.ts";
 import type { Desempate } from "../models/Desempate.ts";
 import type { Grupo } from "../models/Grupo.ts";
+import type { Participante } from "../models/Participante.ts";
 import type { Reglas } from "../models/Reglas.ts";
 import { json } from "./json/Campos.ts";
+
+const nombresDe = (participantes: Iterable<Participante>): string[] =>
+  [...participantes].map((participante) => participante.nombre());
 
 export class Aplicacion {
   private _almacenamiento: Almacenamiento;
@@ -25,7 +29,7 @@ export class Aplicacion {
     this._almacenamiento = almacenamiento;
     this._desempate = desempate;
     this._almacenamientoDePlanilla = almacenamientoDePlanilla;
-    this._planillaDeAsistencia = PlanillaDeAsistencia.guardadaEn(almacenamientoDePlanilla);
+    this._planillaDeAsistencia = PlanillaDeAsistencia.guardadaEn(almacenamientoDePlanilla, () => this.grupo());
     this._bitacora = new Bitacora(desempate);
     this._porQueNoHayGrupo = undefined;
     this._cargarLaBitacoraGuardada();
@@ -60,8 +64,8 @@ export class Aplicacion {
     return this.restaurarPlanillaDeAsistencia([]);
   }
 
-  restaurarPlanillaDeAsistencia(asistentes: Iterable<string>): PlanillaDeAsistencia {
-    const planilla = PlanillaDeAsistencia.nueva(this._almacenamientoDePlanilla, asistentes);
+  restaurarPlanillaDeAsistencia(asistentes: Iterable<Participante>): PlanillaDeAsistencia {
+    const planilla = PlanillaDeAsistencia.nueva(this._almacenamientoDePlanilla, () => this.grupo(), asistentes);
     this._planillaDeAsistencia = planilla;
     return planilla;
   }
@@ -83,26 +87,25 @@ export class Aplicacion {
     this._ejecutar(new Ingresar(nombre, fecha));
   }
 
-  cobrarGarantia(nombre: string, fecha: Date): void {
-    this._ejecutar(new CobrarGarantia(nombre, fecha));
+  cobrarGarantia(participante: Participante, fecha: Date): void {
+    this._ejecutar(new CobrarGarantia(participante.nombre(), fecha));
   }
 
-  registrarEncuentro(fecha: Date, asistentes: Iterable<string>, ausentes: Iterable<string>): void {
-    this._ejecutar(new RegistrarEncuentro(fecha, asistentes, ausentes));
+  registrarEncuentro(fecha: Date, asistentes: Iterable<Participante>, ausentes: Iterable<Participante>): void {
+    this._ejecutar(new RegistrarEncuentro(fecha, nombresDe(asistentes), nombresDe(ausentes)));
   }
 
-  cobrarGarantiaAAsistente(nombre: string, fecha: Date): void {
+  cobrarGarantiaAAsistente(participante: Participante, fecha: Date): void {
     const planilla = this.planillaDeAsistencia();
-    this.cobrarGarantia(nombre, fecha);
-    planilla.marcarComoPresente(nombre);
+    this.cobrarGarantia(participante, fecha);
+    planilla.marcarComoPresente(participante);
   }
 
-  ausentesEnPlanillaDeAsistencia(): string[] {
+  ausentesEnPlanillaDeAsistencia(): Participante[] {
     const planilla = this.planillaDeAsistencia();
     return this.grupo()
       .posiblesAsistentes()
-      .map((participante) => participante.nombre())
-      .filter((nombre) => !planilla.asiste(nombre));
+      .filter((participante) => !planilla.asiste(participante));
   }
 
   registrarEncuentroSegunPlanillaDeAsistencia(fecha: Date): void {
@@ -111,8 +114,8 @@ export class Aplicacion {
     this.descartarPlanillaDeAsistencia();
   }
 
-  pagar(nombre: string, fecha: Date): void {
-    this._ejecutar(new Pagar(nombre, fecha));
+  pagar(participante: Participante, fecha: Date): void {
+    this._ejecutar(new Pagar(participante.nombre(), fecha));
   }
 
   cambiarReglas(reglas: Reglas): void {
@@ -162,16 +165,11 @@ export class Aplicacion {
   }
 
   private _desmarcarAQuienesNoPuedenAsistir(): void {
-    this._planillaDeAsistencia?.conservarSoloA((nombre) => this._puedeAsistir(nombre));
+    this._planillaDeAsistencia?.conservarSoloA((participante) => this.grupo().puedeAsistir(participante));
   }
 
   private _asertarQueNoHayPlanillaDeAsistencia(): void {
     if (this.tienePlanillaDeAsistencia()) throw new Error("Ya hay una planilla de asistencia empezada");
-  }
-
-  private _puedeAsistir(nombre: string): boolean {
-    const participante = this.grupo().participante(nombre);
-    return participante !== undefined && this.grupo().puedeAsistir(participante);
   }
 
   private _guardar(): void {
