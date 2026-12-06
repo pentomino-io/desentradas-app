@@ -122,12 +122,11 @@ export class Aplicacion {
     this._desmarcarAQuienesNoPuedenAsistir();
   }
 
-  deshacer(): Comando {
+  deshacer(): void {
     const deshecho = this._bitacora.deshacer();
     this._guardar();
     deshecho.alDeshacerse(this);
     this._desmarcarAQuienesNoPuedenAsistir();
-    return deshecho;
   }
 
   recordarCreacionDeshecha(creacion: CrearGrupo): void {

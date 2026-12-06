@@ -1,7 +1,8 @@
 import type { Aplicacion } from "../Aplicacion.ts";
-import type { Asistencia, Comando } from "../Comando.ts";
+import type { Comando } from "../Comando.ts";
 import type { ComandoJson } from "../json/ComandoJson.ts";
 import type { Desempate } from "../../models/Desempate.ts";
+import type { Encuentro } from "../../models/Encuentro.ts";
 import type { Grupo } from "../../models/Grupo.ts";
 
 export abstract class ComandoSobreElGrupo implements Comando {
@@ -20,11 +21,7 @@ export abstract class ComandoSobreElGrupo implements Comando {
 
   abstract describir(grupo: Grupo): string;
 
-  esElRegistroDeUnEncuentro(): boolean {
-    return false;
-  }
-
-  asistencia(_grupo: Grupo): Asistencia | undefined {
+  encuentro(_grupo: Grupo): Encuentro | undefined {
     return undefined;
   }
 

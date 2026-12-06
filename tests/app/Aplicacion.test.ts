@@ -222,15 +222,6 @@ describe("Aplicacion", () => {
       expect(aplicacion.comandos().at(-1)).toBeInstanceOf(CobrarGarantia);
     });
 
-    it("deshacer informa qué comando se deshizo", () => {
-      const aplicacion = aplicacionConAnaInactiva();
-      const ultimo = aplicacion.comandos().at(-1);
-
-      const deshecho = aplicacion.deshacer();
-
-      expect(deshecho).toBe(ultimo);
-    });
-
     it("deshacer la creación del grupo la deja disponible para volver a cargarla", () => {
       const aplicacion = nuevaAplicacion();
       const reglasIniciales = reglas();
@@ -382,7 +373,7 @@ describe("Aplicacion", () => {
       aplicacion.registrarEncuentroSegunPlanillaDeAsistencia(dia(3));
 
       const registro = aplicacion.comandos().at(-1) as RegistrarEncuentro;
-      expect(nombresDe(registro.asistencia(aplicacion.grupo()).ausentes)).toEqual(["ana", "carla"]);
+      expect(nombresDe(registro.encuentro(aplicacion.grupo()).ausentes())).toEqual(["ana", "carla"]);
     });
 
     it("un registro de encuentro que el grupo rechaza deja la planilla como estaba", () => {

@@ -1,5 +1,4 @@
 import type { Aplicacion } from "../Aplicacion.ts";
-import type { Asistencia } from "../Comando.ts";
 import type { ComandoJson } from "../json/ComandoJson.ts";
 import { Encuentro } from "../../models/Encuentro.ts";
 import type { Grupo } from "../../models/Grupo.ts";
@@ -23,8 +22,7 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   protected ejecutarEn(grupo: Grupo): void {
-    const { presentes, ausentes } = this.asistencia(grupo);
-    grupo.registrarEncuentro(new Encuentro(this._fecha, presentes, ausentes));
+    grupo.registrarEncuentro(this.encuentro(grupo));
   }
 
   fecha(): Date {
@@ -32,7 +30,7 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
   }
 
   alDeshacerse(aplicacion: Aplicacion): void {
-    aplicacion.restaurarPlanillaDeAsistencia(this.asistencia(aplicacion.grupo()).presentes);
+    aplicacion.restaurarPlanillaDeAsistencia(this.encuentro(aplicacion.grupo()).asistentes());
   }
 
   describir(): string {
@@ -40,14 +38,10 @@ export class RegistrarEncuentro extends ComandoSobreElGrupo {
     return `Encuentro con ${presentes}/${presentes + this._ausentes.length} presentes`;
   }
 
-  esElRegistroDeUnEncuentro(): boolean {
-    return true;
-  }
-
-  asistencia(grupo: Grupo): Asistencia {
+  encuentro(grupo: Grupo): Encuentro {
     const participantesNumero = (numeros: readonly number[]) =>
       numeros.map((numero) => grupo.participanteNumero(numero));
-    return { presentes: participantesNumero(this._asistentes), ausentes: participantesNumero(this._ausentes) };
+    return new Encuentro(this._fecha, participantesNumero(this._asistentes), participantesNumero(this._ausentes));
   }
 
   aJson(): ComandoJson {

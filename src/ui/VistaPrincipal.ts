@@ -88,15 +88,6 @@ export class VistaPrincipal implements Entorno {
     if (intentar(accion, errores)) this.refrescar();
   }
 
-  deshacer(): void {
-    const deshecho = this._aplicacion.deshacer();
-    if (deshecho.esElRegistroDeUnEncuentro()) {
-      this._irA("encuentro");
-    } else {
-      this.refrescar();
-    }
-  }
-
   irAParticipantes(): void {
     this._irA("participantes");
   }

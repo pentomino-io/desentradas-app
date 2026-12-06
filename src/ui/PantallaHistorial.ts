@@ -1,6 +1,7 @@
-import type { Asistencia, Comando } from "../app/Comando.ts";
+import type { Comando } from "../app/Comando.ts";
+import type { Encuentro } from "../models/Encuentro.ts";
 import { Dialogo, mostrarEnDialogo } from "./Dialogo.ts";
-import { alerta, boton, crear, descargar, fila, intentar, tabla } from "./dom.ts";
+import { alerta, boton, crear, descargar, fila, tabla } from "./dom.ts";
 import type { Entorno } from "./Entorno.ts";
 import { fechaYHora } from "./Formato.ts";
 import { Importacion } from "./Importacion.ts";
@@ -51,31 +52,36 @@ export class PantallaHistorial {
   }
 
   private _accionesSobre(comando: Comando, esElUltimo: boolean): HTMLElement {
-    const asistencia = comando.asistencia(this._entorno.grupo());
+    const encuentro = comando.encuentro(this._entorno.grupo());
     return crear(
       "span",
       {},
-      asistencia !== undefined && boton("Ver", () => this._verAsistencia(comando.fecha(), asistencia)),
+      encuentro !== undefined && boton("Ver", () => this._verAsistencia(encuentro)),
       " ",
       esElUltimo && boton("Deshacer", () => this._deshacer(comando)),
     );
   }
 
-  private _verAsistencia(fecha: Date, asistencia: Asistencia): void {
-    const presentes = new Set(asistencia.presentes);
-    const filas = [...asistencia.presentes, ...asistencia.ausentes]
+  private _verAsistencia(encuentro: Encuentro): void {
+    const presentes = encuentro.asistentes();
+    const filas = [...presentes, ...encuentro.ausentes()]
       .toSorted(porNombre)
       .map((participante) => fila(participante.nombre(), presentes.has(participante) ? "presente" : "ausente"));
     mostrarEnDialogo(
       this._entorno,
-      `Encuentro del ${fechaYHora(fecha)}`,
+      `Encuentro del ${fechaYHora(encuentro.fecha())}`,
       "Cerrar",
       tabla(undefined, ["Nombre", "Asistencia"], filas),
     );
   }
 
   private _deshacer(comando: Comando): void {
-    if (comando.esElRegistroDeUnEncuentro() && this._hayMarcasDeAsistencia()) {
+    const restauraLaAsistencia = comando.encuentro(this._entorno.grupo()) !== undefined;
+    const deshacer = () => {
+      this._entorno.aplicacion().deshacer();
+      if (restauraLaAsistencia) this._entorno.irAlEncuentro();
+    };
+    if (restauraLaAsistencia && this._hayMarcasDeAsistencia()) {
       new Dialogo(
         this._entorno,
         "¿Deshacer el encuentro?",
@@ -87,12 +93,12 @@ export class PantallaHistorial {
           ),
         ],
         "Sí, deshacer",
-        () => this._entorno.deshacer(),
+        deshacer,
       )
         .conTextoDeCancelacion("No, volver")
         .abrir();
     } else {
-      intentar(() => this._entorno.deshacer(), this._errores);
+      this._entorno.intentarYRefrescar(deshacer, this._errores);
     }
   }
 

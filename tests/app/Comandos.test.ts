@@ -74,20 +74,12 @@ describe("CrearGrupo", () => {
     expect(comando.reglas()).toBe(reglasIniciales);
   });
 
-  it("no tiene asistencia, porque no es el registro de un encuentro", () => {
-    const comando = new CrearGrupo("Fútbol de los jueves", reglas());
-
-    const asistencia = comando.asistencia();
-
-    expect(asistencia).toBeUndefined();
-  });
-
   it("no es el registro de un encuentro", () => {
     const comando = new CrearGrupo("Fútbol de los jueves", reglas());
 
-    const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
+    const encuentro = comando.encuentro();
 
-    expect(esUnEncuentro).toBe(false);
+    expect(encuentro).toBeUndefined();
   });
 
   it("no se puede crear un grupo con el nombre vacío", () => {
@@ -119,21 +111,13 @@ describe("ComandoSobreElGrupo", () => {
     expect(grupo.participantes()).toHaveLength(1);
   });
 
-  it("sólo el registro de un encuentro recuerda una asistencia", () => {
+  it("los demás comandos sobre el grupo no son el registro de un encuentro", () => {
     const grupo = grupoCon("ana");
     const comando = new Ingresar("ana", dia(1));
 
-    const asistencia = comando.asistencia(grupo);
+    const encuentro = comando.encuentro(grupo);
 
-    expect(asistencia).toBeUndefined();
-  });
-
-  it("los demás comandos sobre el grupo no son el registro de un encuentro", () => {
-    const comando = new Ingresar("ana", dia(1));
-
-    const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
-
-    expect(esUnEncuentro).toBe(false);
+    expect(encuentro).toBeUndefined();
   });
 
   it("no se puede ejecutar antes de crear el grupo", () => {
@@ -226,26 +210,19 @@ describe("RegistrarEncuentro", () => {
     expect(ana.estado()).toBe("inactivo");
   });
 
-  it("recuerda la asistencia: quiénes del grupo vinieron y qué posibles asistentes no", () => {
+  it("recuerda el encuentro que registra: su fecha, quiénes del grupo vinieron y qué posibles asistentes no", () => {
     const grupo = nuevoGrupo();
     const ana = grupo.ingresar("ana", dia(1));
     const beto = grupo.ingresar("beto", dia(1));
     const carla = grupo.ingresar("carla", dia(1));
     const comando = new RegistrarEncuentro(dia(2), [2], [1, 3]);
 
-    const asistencia = comando.asistencia(grupo);
+    const encuentro = comando.encuentro(grupo);
 
-    expect(asistencia.presentes).toEqual([beto]);
-    expect(asistencia.ausentes).toEqual([ana, carla]);
-    expect(asistencia.presentes[0]).toBe(beto);
-  });
-
-  it("es el registro de un encuentro", () => {
-    const comando = new RegistrarEncuentro(dia(2), [2], [1]);
-
-    const esUnEncuentro = comando.esElRegistroDeUnEncuentro();
-
-    expect(esUnEncuentro).toBe(true);
+    expect(encuentro.fecha()).toEqual(dia(2));
+    expect([...encuentro.asistentes()]).toEqual([beto]);
+    expect([...encuentro.ausentes()]).toEqual([ana, carla]);
+    expect(encuentro.asistentes().has(beto)).toBe(true);
   });
 
   it("los asistentes deben ser participantes del grupo", () => {

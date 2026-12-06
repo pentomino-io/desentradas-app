@@ -1,5 +1,5 @@
 import type { Aplicacion } from "../Aplicacion.ts";
-import type { Asistencia, Comando } from "../Comando.ts";
+import type { Comando } from "../Comando.ts";
 import type { ComandoJson } from "../json/ComandoJson.ts";
 import type { Desempate } from "../../models/Desempate.ts";
 import { Grupo } from "../../models/Grupo.ts";
@@ -47,11 +47,7 @@ export class CrearGrupo implements Comando {
     return `Se creó el grupo "${this._nombreDelGrupo}"`;
   }
 
-  esElRegistroDeUnEncuentro(): boolean {
-    return false;
-  }
-
-  asistencia(): Asistencia | undefined {
+  encuentro(): undefined {
     return undefined;
   }
 

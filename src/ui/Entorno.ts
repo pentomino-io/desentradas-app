@@ -9,7 +9,6 @@ export interface Entorno {
   ahora(): Date;
   refrescar(): void;
   intentarYRefrescar(accion: () => void, errores: HTMLOutputElement): void;
-  deshacer(): void;
   irAParticipantes(): void;
   irAlEncuentro(): void;
   irAlHistorial(): void;
