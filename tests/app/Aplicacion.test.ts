@@ -339,6 +339,21 @@ describe("Aplicacion", () => {
       expect(aplicacion.planillaDeAsistencia().asistentes()).toEqual([participanteDe(aplicacion, "beto")]);
     });
 
+    it("una aplicación nueva recupera la planilla de asistencia guardada sin marcar a quienes ya no pueden asistir", () => {
+      const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
+      const anterior = aplicacionConAnaYBeto(almacenamientos);
+      const otraPestana = nuevaAplicacion(almacenamientos);
+      const planilla = anterior.empezarPlanillaDeAsistencia();
+      planilla.marcarComoPresente(participanteDe(anterior, "ana"));
+      planilla.marcarComoPresente(participanteDe(anterior, "beto"));
+      otraPestana.cambiarReglas(reglas({ rigeDesde: dia(3), desentrada: 1500 }));
+      otraPestana.cobrarGarantia(participanteDe(otraPestana, "beto"), dia(3)); // ana queda con la garantía incompleta
+
+      const aplicacion = nuevaAplicacion(almacenamientos);
+
+      expect(nombresDe(aplicacion.planillaDeAsistencia().asistentes())).toEqual(["beto"]);
+    });
+
     it("sin un grupo guardado que se pueda leer, se descarta la planilla de asistencia guardada", () => {
       const almacenamientos = { bitacora: new AlmacenamientoEnMemoria(), planilla: new AlmacenamientoEnMemoria() };
       const anterior = aplicacionConAnaYBeto(almacenamientos);

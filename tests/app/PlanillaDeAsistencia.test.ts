@@ -144,13 +144,4 @@ describe("PlanillaDeAsistencia", () => {
     expect(planilla).toBeUndefined();
     expect(almacenamiento.leer()).toBeUndefined();
   });
-
-  it("descartar la planilla borra lo guardado", () => {
-    const almacenamiento = new AlmacenamientoEnMemoria();
-    const planilla = PlanillaDeAsistencia.nueva(almacenamiento, () => nuevoGrupo(), []);
-
-    planilla.descartar();
-
-    expect(almacenamiento.leer()).toBeUndefined();
-  });
 });

@@ -69,10 +69,6 @@ export class PlanillaDeAsistencia {
     this._guardar();
   }
 
-  descartar(): void {
-    this._almacenamiento.borrar();
-  }
-
   private static _asistentesGuardados(texto: string, participantes: readonly Participante[]): Participante[] {
     const campos = objeto(json(texto), "La planilla de asistencia");
     const guardados = lista(campos, "asistentes");

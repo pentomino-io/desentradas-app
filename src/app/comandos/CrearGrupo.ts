@@ -28,7 +28,6 @@ export class CrearGrupo implements Comando {
 
   alDeshacerse(aplicacion: Aplicacion): void {
     aplicacion.recordarCreacionDeshecha(this);
-    aplicacion.descartarPlanillaDeAsistencia();
   }
 
   nombreDelGrupo(): string {

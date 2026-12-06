@@ -33,6 +33,7 @@ export class Aplicacion {
     this._porQueNoHayGrupo = undefined;
     this._cargarLaBitacoraGuardada();
     this._planillaDeAsistencia = this._planillaGuardada();
+    this._ajustarLaPlanillaAlGrupo();
   }
 
   tieneGrupo(): boolean {
@@ -70,7 +71,7 @@ export class Aplicacion {
   }
 
   descartarPlanillaDeAsistencia(): void {
-    this._planillaDeAsistencia?.descartar();
+    this._almacenamientoDePlanilla.borrar();
     this._planillaDeAsistencia = undefined;
   }
 
@@ -119,14 +120,13 @@ export class Aplicacion {
 
   cambiarReglas(reglas: Reglas): void {
     this._ejecutar(new CambiarReglas(reglas));
-    this._desmarcarAQuienesNoPuedenAsistir();
   }
 
   deshacer(): void {
     const deshecho = this._bitacora.deshacer();
     this._guardar();
     deshecho.alDeshacerse(this);
-    this._desmarcarAQuienesNoPuedenAsistir();
+    this._ajustarLaPlanillaAlGrupo();
   }
 
   recordarCreacionDeshecha(creacion: CrearGrupo): void {
@@ -156,10 +156,15 @@ export class Aplicacion {
     this._bitacora.ejecutar(comando);
     this._porQueNoHayGrupo = undefined;
     this._guardar();
+    this._ajustarLaPlanillaAlGrupo();
   }
 
-  private _desmarcarAQuienesNoPuedenAsistir(): void {
-    this._planillaDeAsistencia?.conservarSoloA((participante) => this.grupo().puedeAsistir(participante));
+  private _ajustarLaPlanillaAlGrupo(): void {
+    if (this.tieneGrupo()) {
+      this._planillaDeAsistencia?.conservarSoloA((participante) => this.grupo().puedeAsistir(participante));
+    } else {
+      this.descartarPlanillaDeAsistencia();
+    }
   }
 
   private _asertarQueNoHayPlanillaDeAsistencia(): void {
@@ -182,10 +187,9 @@ export class Aplicacion {
   }
 
   private _planillaGuardada(): PlanillaDeAsistencia | undefined {
-    if (this.tieneGrupo()) return PlanillaDeAsistencia.guardadaEn(this._almacenamientoDePlanilla, () => this.grupo());
+    if (!this.tieneGrupo()) return undefined;
 
-    this._almacenamientoDePlanilla.borrar();
-    return undefined;
+    return PlanillaDeAsistencia.guardadaEn(this._almacenamientoDePlanilla, () => this.grupo());
   }
 
   private _bitacoraDesde(texto: string): Bitacora {
