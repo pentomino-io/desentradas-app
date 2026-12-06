@@ -13,10 +13,9 @@ const grupoConAnaFueraDeLaTolerancia = () => {
   const grupo = nuevoGrupo();
   const ana = ingresarCobrandoLaGarantia(grupo, "ana", dia(1));
   const beto = ingresarCobrandoLaGarantia(grupo, "beto", dia(1));
-  grupo.ingresar("carla", dia(1));
-  [2, 3, 4].forEach((numero) =>
-    grupo.registrarEncuentro(nuevoEncuentro({ numero, asistentes: [beto], ausentes: [ana] })),
-  );
+  const carla = grupo.ingresar("carla", dia(1));
+  [2, 3].forEach((numero) => grupo.registrarEncuentro(nuevoEncuentro({ numero, asistentes: [beto], ausentes: [ana] })));
+  grupo.registrarEncuentro(nuevoEncuentro({ numero: 4, asistentes: [beto], ausentes: [ana, carla] }));
   return grupo;
 };
 
