@@ -97,8 +97,17 @@ export const desplegable = (titulo: string, contenido: HTMLElement | undefined):
 export const fila = (...celdas: Hijo[]): HTMLTableRowElement =>
   crear("tr", {}, ...celdas.map((celda) => crear("td", {}, celda)));
 
-export const mostrarDialogo = (contenedor: HTMLElement, ...contenido: Hijo[]): HTMLDialogElement => {
-  const dialogo = crear("dialog", { onclose: () => dialogo.remove() }, ...contenido);
+let dialogosMostrados = 0;
+
+export const mostrarDialogo = (contenedor: HTMLElement, titulo: string, ...contenido: Hijo[]): HTMLDialogElement => {
+  dialogosMostrados += 1;
+  const idDelTitulo = `titulo-de-dialogo-${dialogosMostrados}`;
+  const dialogo = crear(
+    "dialog",
+    { "aria-labelledby": idDelTitulo, onclose: () => dialogo.remove() },
+    crear("h3", { id: idDelTitulo }, titulo),
+    ...contenido,
+  );
   contenedor.append(dialogo);
   dialogo.showModal();
   return dialogo;

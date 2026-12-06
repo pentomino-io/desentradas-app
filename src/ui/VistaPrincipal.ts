@@ -28,7 +28,7 @@ const pantallas = {
   reglas: { titulo: "Reglas", Pantalla: PantallaReglas },
 } satisfies Record<string, DefinicionDePantalla>;
 
-type NombreDePantalla = keyof typeof pantallas;
+export type NombreDePantalla = keyof typeof pantallas;
 
 const esNombreDePantalla = (texto: string): texto is NombreDePantalla => Object.hasOwn(pantallas, texto);
 
@@ -109,8 +109,8 @@ export class VistaPrincipal implements Entorno {
     this._irA("historial");
   }
 
-  mostrarDialogo(...contenido: Hijo[]): HTMLDialogElement {
-    return mostrarDialogo(this._raizMontada(), ...contenido);
+  mostrarDialogo(titulo: string, ...contenido: Hijo[]): HTMLDialogElement {
+    return mostrarDialogo(this._raizMontada(), titulo, ...contenido);
   }
 
   private _raizMontada(): HTMLElement {

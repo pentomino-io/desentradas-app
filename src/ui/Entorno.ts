@@ -13,5 +13,5 @@ export interface Entorno {
   irAParticipantes(): void;
   irAlEncuentro(): void;
   irAlHistorial(): void;
-  mostrarDialogo(...contenido: Hijo[]): HTMLDialogElement;
+  mostrarDialogo(titulo: string, ...contenido: Hijo[]): HTMLDialogElement;
 }

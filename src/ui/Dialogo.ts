@@ -38,9 +38,9 @@ export class Dialogo {
 
   abrir(): void {
     this._elemento = this._entorno.mostrarDialogo(
+      this._titulo,
       formulario(
         (completado) => this._confirmar(completado),
-        crear("h3", {}, this._titulo),
         ...this._campos,
         this._errores,
         crear(
@@ -78,7 +78,7 @@ export const mostrarEnDialogo = (
   ...contenido: Hijo[]
 ): void => {
   const dialogo = entorno.mostrarDialogo(
-    crear("h3", {}, titulo),
+    titulo,
     ...contenido,
     crear(
       "p",
