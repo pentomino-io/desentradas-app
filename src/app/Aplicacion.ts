@@ -81,7 +81,7 @@ export class Aplicacion {
 
   // Los nombres parecidos se controlan acá y no en el grupo, para que sigan cargando las bitácoras que ya los tienen.
   ingresar(nombre: string, fecha: Date): void {
-    const conElMismoNombre = this.grupo().participanteConElMismoNombreQue(nombre.trim());
+    const conElMismoNombre = this.grupo().participanteConElMismoNombreQue(nombre);
     if (conElMismoNombre !== undefined) throw new Error(`${conElMismoNombre.nombre()} ya está en el grupo`);
 
     this._ejecutar(new Ingresar(nombre, fecha));

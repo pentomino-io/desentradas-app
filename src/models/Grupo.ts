@@ -163,8 +163,9 @@ export class Grupo {
 
   // Ignora las mayúsculas y los acentos. En español la ñ es otra letra, no una n con acento.
   participanteConElMismoNombreQue(nombre: string): Participante | undefined {
+    const buscado = nombre.trim();
     return this._participantes.find(
-      (participante) => participante.nombre().localeCompare(nombre, "es", { sensitivity: "base" }) === 0,
+      (participante) => participante.nombre().localeCompare(buscado, "es", { sensitivity: "base" }) === 0,
     );
   }
 

@@ -24,7 +24,7 @@ export class DialogoDeRegistro {
 
   abrir(): void {
     new Dialogo(this._entorno, this._titulo, [campoDeTexto("Nombre", "nombre")], "Guardar", (formulario) =>
-      this._registrar(valorDe(formulario, "nombre").trim()),
+      this._registrar(valorDe(formulario, "nombre")),
     ).abrir();
   }
 

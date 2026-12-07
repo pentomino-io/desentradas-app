@@ -237,6 +237,13 @@ describe("Grupo", () => {
       expect(grupo.participanteConElMismoNombreQue("JOSÉ")).toBe(jose);
     });
 
+    it("el participante con el mismo nombre es quien ingresó con ese nombre, aunque se lo busque con espacios al principio o al final", () => {
+      const grupo = nuevoGrupo();
+      const jose = grupo.ingresar("jose", dia(1));
+
+      expect(grupo.participanteConElMismoNombreQue("  José ")).toBe(jose);
+    });
+
     it("la ñ no es una n con acento, así que un nombre con ñ en lugar de n es otro nombre", () => {
       const grupo = nuevoGrupo();
       grupo.ingresar("nuno", dia(1));
