@@ -309,6 +309,19 @@ describe("VistaPrincipal", () => {
     expect(pantallaActual(raiz)).toBe("Encuentro");
   });
 
+  it("abrir la aplicación sin una pantalla en la dirección, como desde el ícono de inicio, muestra la última pantalla visitada", async () => {
+    const almacenamientos = almacenamientosConAnaInactiva();
+    montar(almacenamientos);
+    await navegarA("caja");
+    document.body.replaceChildren();
+    location.hash = "";
+    await esperarElCambioDeHash();
+
+    montar(almacenamientos);
+
+    expect(pantallaActual()).toBe("Caja");
+  });
+
   it.each([
     {
       caso: "pide confirmar algo",
